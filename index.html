@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Servicios de enfermeria genesis — Gestión Clínica</title>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7fa;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --primary-light: #f0fdfa;
+      --accent: #2563eb;
+      --whatsapp: #16a34a;
+      --whatsapp-hover: #15803d;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+      --border: #e2e8f0;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .brand-badge {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 0.45rem 0.65rem;
+      border-radius: 8px;
+      letter-spacing: 0.02em;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .brand small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    .session-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1px solid #99f6e4;
+    }
+
+    .pill.warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border-color: #fde68a;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 1.25rem auto;
+      padding: 0 1rem 2.5rem;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.9rem 1rem;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi .label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 600;
+    }
+
+    .kpi .value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-top: 0.2rem;
+    }
+
+    .kpi .sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.55rem 0.95rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.15rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1rem;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.9rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-header h2, .card-header h3 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .field label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 0.5rem 0.65rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+    }
+
+    input[readonly] {
+      background: var(--surface-alt);
+      color: #334155;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.52rem 0.9rem;
+      border-radius: 7px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border-color: #cbd5e1;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #e2e8f0;
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-whatsapp {
+      background: var(--whatsapp);
+      color: #fff;
+    }
+
+    .btn-whatsapp:hover:not(:disabled) {
+      background: var(--whatsapp-hover);
+    }
+
+    .btn-danger-outline {
+      background: #fff;
+      color: var(--danger);
+      border-color: #fecaca;
+      padding: 0.32rem 0.6rem;
+      font-size: 0.78rem;
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background: var(--danger-bg);
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+      margin-top: 0.9rem;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.58rem 0.6rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #475569;
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.18rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .badge-ok { background: var(--ok-bg); color: var(--ok); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); }
+    .badge-info { background: #eff6ff; color: var(--accent); }
+    .badge-muted { background: #f1f5f9; color: #64748b; }
+
+    .totals-box {
+      margin-top: 0.9rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      max-width: 420px;
+      margin-left: auto;
+    }
+
+    .totals-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+    }
+
+    .totals-line.grand {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--primary);
+      padding-top: 0.4rem;
+      border-top: 1px solid #cbd5e1;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 1rem;
+      right: 1rem;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .toast {
+      background: #0f172a;
+      color: #fff;
+      padding: 0.65rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+      max-width: 340px;
+    }
+
+    .toast.success { border-left: 4px solid #22c55e; }
+    .toast.warn { border-left: 4px solid #f59e0b; }
+    .toast.error { border-left: 4px solid #ef4444; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 40;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #fff;
+      border-radius: var(--radius);
+      max-width: 680px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 1.4rem;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+    }
+
+    .doc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .muted { color: var(--muted); }
+    .small { font-size: 0.8rem; }
+    .right { text-align: right; }
+    .line-through { text-decoration: line-through; color: var(--muted); }
+
+    @media print {
+      body { background: #fff; }
+      .topbar, .container, .toast-container, .no-print { display: none !important; }
+      .modal-backdrop {
+        position: static;
+        display: block !important;
+        background: transparent;
+        padding: 0;
+      }
+      .modal-card {
+        box-shadow: none;
+        max-width: none;
+        max-height: none;
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ENCABEZADO Y USUARIO ACTIVO -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">CLÍNICA</span>
+      <div>
+        <h1 id="clinicTitle">Servicios de enfermeria genesis</h1>
+        <small>Pacientes globales · Insumos y alertas · Facturación y presupuestos (HNL)</small>
+      </div>
+    </div>
+
+    <div class="session-bar">
+      <span id="storageBadge" class="pill warn">Modo Demo Local (Listo para Firebase)</span>
+      <label class="small" for="operatorSelect">Registra:</label>
+      <select id="operatorSelect" style="width:auto; padding:0.35rem 0.55rem; font-size:0.82rem;">
+        <option value="Jonathan (Enfermería)">Jonathan (Enfermería)</option>
+        <option value="David (Enfermería)">David (Enfermería)</option>
+        <option value="Dirección / Médico">Dirección / Médico</option>
+        <option value="Administración">Administración</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- RESUMEN Y ALERTAS -->
+    <section class="grid-4" aria-label="Indicadores rápidos">
+      <div class="kpi">
+        <div class="label">Alertas de recompra</div>
+        <div class="value" id="kpiLowStock" style="color:var(--danger);">0</div>
+        <div class="sub" id="kpiLowStockNames">Sin faltantes críticos</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Próximos a vencer (≤30 días)</div>
+        <div class="value" id="kpiExpiring" style="color:var(--warn);">0</div>
+        <div class="sub" id="kpiExpiringNames">Sin vencimientos cercanos</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Pacientes registrados</div>
+        <div class="value" id="kpiPatients">0</div>
+        <div class="sub" id="kpiPatientsBreakdown">Clínica y domicilio</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Ventas activas hoy</div>
+        <div class="value" id="kpiSalesToday">L. 0.00</div>
+        <div class="sub" id="kpiTxCount">0 movimientos registrados</div>
+      </div>
+    </section>
+
+    <!-- NAVEGACIÓN -->
+    <nav class="tabs" aria-label="Módulos">
+      <button class="tab-btn active" data-tab="operacion">Facturación, Ingreso y Ventas</button>
+      <button class="tab-btn" data-tab="inventario">Insumos, Servicios y Alertas</button>
+      <button class="tab-btn" data-tab="pacientes">Base Global de Pacientes</button>
+      <button class="tab-btn" data-tab="historial">Historial y Anulaciones</button>
+      <button class="tab-btn" data-tab="config">Reglas y Firebase</button>
+    </nav>
+
+    <!-- MÓDULO 1: OPERACIÓN UNIFICADA -->
+    <section id="tab-operacion" class="panel active">
+      <div class="card">
+        <div class="card-header">
+          <h2>1. Tipo de operación</h2>
+          <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" id="modeSaleBtn">Venta / Comprobante</button>
+            <button type="button" class="btn btn-secondary" id="modeQuoteBtn">Presupuesto / Cotización</button>
+            <button type="button" class="btn btn-secondary" id="modeCaiBtn">Factura CAI (Impresa)</button>
+            <button type="button" class="btn btn-secondary" id="modeRestockBtn">+ Ingreso de Insumo</button>
+          </div>
+        </div>
+
+        <!-- BLOQUE PACIENTE -->
+        <div id="patientBlock">
+          <div class="form-grid" style="align-items:end;">
+            <div class="field">
+              <label for="lookupPatientId">ID del paciente (búsqueda rápida)</label>
+              <input type="text" id="lookupPatientId" placeholder="Ej. PAC-001 o identidad" />
+            </div>
+            <div class="field">
+              <label>&nbsp;</label>
+              <div style="display:flex; gap:0.45rem;">
+                <button type="button" class="btn btn-accent" id="btnFindPatient">Buscar ID</button>
+                <button type="button" class="btn btn-secondary" id="btnQuickNewPatient">+ Nuevo paciente</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="opPatientName">Nombre completo</label>
+              <input type="text" id="opPatientName" readonly placeholder="Se llena al buscar ID o crear" />
+            </div>
+            <div class="field">
+              <label for="opPatientOrigin">Atención / Origen</label>
+              <input type="text" id="opPatientOrigin" readonly placeholder="Clínica / Domicilio" />
+            </div>
+            <div class="field">
+              <label for="opPatientAge">Edad / Descuento</label>
+              <input type="text" id="opPatientAge" readonly placeholder="Edad y descuento" />
+            </div>
+          </div>
+
+          <div id="quickNewPatientBox" style="display:none; margin-top:0.85rem; padding:0.9rem; background:var(--primary-light); border:1px solid #99f6e4; border-radius:8px;">
+            <strong style="display:block; margin-bottom:0.55rem; color:var(--primary);">Registrar paciente por primera vez</strong>
+            <div class="form-grid">
+              <div class="field">
+                <label for="newPatId">ID único *</label>
+                <input type="text" id="newPatId" placeholder="Ej. PAC-004" />
+              </div>
+              <div class="field">
+                <label for="newPatName">Nombre y apellido *</label>
+                <input type="text" id="newPatName" placeholder="Ej. Elena Matamoros" />
+              </div>
+              <div class="field">
+                <label for="newPatAge">Edad</label>
+                <input type="number" id="newPatAge" min="0" max="125" placeholder="Ej. 74" />
+              </div>
+              <div class="field">
+                <label for="newPatOrigin">Clasificación principal</label>
+                <select id="newPatOrigin">
+                  <option value="clinica">Clínica</option>
+                  <option value="domicilio">Domicilio</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="newPatPhone">Teléfono WhatsApp</label>
+                <input type="text" id="newPatPhone" placeholder="Ej. 99881122" />
+              </div>
+              <div class="field">
+                <label for="newPatAddress">Dirección / Referencia</label>
+                <input type="text" id="newPatAddress" placeholder="Requerido si es domicilio" />
+              </div>
+            </div>
+            <div class="actions-row">
+              <button type="button" class="btn btn-primary" id="btnSaveQuickPatient">Guardar paciente</button>
+              <button type="button" class="btn btn-secondary" id="btnCancelQuickPatient">Cancelar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- BLOQUE INGRESO RÁPIDO DE INSUMO -->
+        <div id="restockBlock" style="display:none;">
+          <div class="form-grid">
+            <div class="field">
+              <label for="restockItemSelect">Producto / Insumo *</label>
+              <select id="restockItemSelect"></select>
+            </div>
+            <div class="field">
+              <label for="restockQty">Cantidad a ingresar *</label>
+              <input type="number" id="restockQty" min="1" step="1" value="1" />
+            </div>
+            <div class="field">
+              <label for="restockExpiry">Fecha de vencimiento estimada *</label>
+              <input type="date" id="restockExpiry" />
+            </div>
+            <div class="field">
+              <label for="restockMinAlert">Alerta: comprar cuando queden ≤</label>
+              <input type="number" id="restockMinAlert" min="0" step="1" placeholder="Ej. 5" />
+            </div>
+            <div class="field">
+              <label for="restockCost">Costo unitario (L.)</label>
+              <input type="number" id="restockCost" min="0" step="0.01" placeholder="0.00" />
+            </div>
+            <div class="field">
+              <label for="restockPrice">Precio de venta (L.)</label>
+              <input type="number" id="restockPrice" min="0" step="0.01" placeholder="0.00" />
+            </div>
+          </div>
+          <div class="actions-row">
+            <button type="button" class="btn btn-primary" id="btnSaveRestock">Registrar ingreso y sumar stock</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- DETALLE DE ÍTEMS -->
+      <div class="card" id="linesCard">
+        <div class="card-header">
+          <h2 id="linesTitle">2. Insumos, consultas o exámenes</h2>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+            <select id="addItemSelect" style="width:auto; min-width:240px;"></select>
+            <input type="number" id="addItemQty" min="1" value="1" style="width:78px;" aria-label="Cantidad" />
+            <button type="button" class="btn btn-accent" id="btnAddLine">+ Agregar</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Concepto</th>
+                <th>Tipo</th>
+                <th>Stock disp.</th>
+                <th style="width:100px;">Cant.</th>
+                <th style="width:120px;">Precio (L.)</th>
+                <th class="right">Subtotal</th>
+                <th style="width:60px;"></th>
+              </tr>
+            </thead>
+            <tbody id="linesBody">
+              <tr>
+                <td colspan="7" class="muted" style="text-align:center; padding:1rem;">
+                  Agrega insumos (gasas, guantes, sondas), consultas o exámenes de laboratorio.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="form-grid" style="margin-top:0.9rem; align-items:center;">
+          <div class="field">
+            <label for="discountRuleSelect">Descuento aplicado</label>
+            <select id="discountRuleSelect">
+              <option value="none">Sin descuento</option>
+              <option value="senior3">Tercera edad</option>
+              <option value="senior4">Cuarta edad / Especial</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="opNotes">Observaciones / Estado de pago</label>
+            <input type="text" id="opNotes" placeholder="Ej. Transferencia / Pendiente / Domicilio" />
+          </div>
+        </div>
+
+        <div class="totals-box">
+          <div class="totals-line">
+            <span>Subtotal:</span>
+            <strong id="sumSubtotal">L. 0.00</strong>
+          </div>
+          <div class="totals-line">
+            <span id="sumDiscountLabel">Descuento (0%):</span>
+            <strong id="sumDiscount" style="color:var(--ok);">-L. 0.00</strong>
+          </div>
+          <div class="totals-line grand">
+            <span>Total a cobrar / cotizar:</span>
+            <span id="sumTotal">L. 0.00</span>
+          </div>
+        </div>
+
+        <div class="actions-row" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary" id="btnClearOperation">Limpiar</button>
+          <button type="button" class="btn btn-primary" id="btnSaveOperation">Guardar y abrir comprobante</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÓDULO 2: INVENTARIO, SERVICIOS Y ALERTAS -->
+    <section id="tab-inventario" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Crear nuevo insumo, consulta o examen</h2>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="newInvName">Nombre del producto / servicio *</label>
+            <input type="text" id="newInvName" placeholder="Ej. Sonda nasogástrica #16" />
+          </div>
+          <div class="field">
+            <label for="newInvType">Categoría</label>
+            <select id="newInvType">
+              <option value="insumo">Insumo / Medicamento</option>
+              <option value="consulta">Consulta médica</option>
+              <option value="laboratorio">Examen / Laboratorio</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="newInvQty">Cantidad inicial</label>
+            <input type="number" id="newInvQty" min="0" value="0" />
+          </div>
+          <div class="field">
+            <label for="newInvMin">Alerta comprar en ≤</label>
+            <input type="number" id="newInvMin" min="0" value="5" />
+          </div>
+          <div class="field">
+            <label for="newInvExpiry">Vencimiento estimado</label>
+            <input type="date" id="newInvExpiry" />
+          </div>
+          <div class="field">
+            <label for="newInvCost">Costo unitario (L.)</label>
+            <input type="number" id="newInvCost" min="0" step="0.01" value="0.00" />
+          </div>
+          <div class="field">
+            <label for="newInvPrice">Precio de venta (L.)</label>
+            <input type="number" id="newInvPrice" min="0" step="0.01" value="0.00" />
+          </div>
+        </div>
+        <div class="actions-row">
+          <button type="button" class="btn btn-primary" id="btnCreateInvItem">Agregar al catálogo</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Inventario y alertas automáticas</h2>
+          <span class="small muted">Se resalta automáticamente lo que está por agotarse o vencer</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Categoría</th>
+                <th>Existencia</th>
+                <th>Alerta en ≤</th>
+                <th>Vencimiento</th>
+                <th>Costo</th>
+                <th>Precio</th>
+                <th>Estado / Alerta</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÓDULO 3: BASE GLOBAL DE PACIENTES -->
+    <section id="tab-pacientes" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Registrar o actualizar paciente global</h2>
+          <span class="small muted">Un solo registro por ID; se reutiliza en clínica o domicilio</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="patFormId">ID del paciente *</label>
+            <input type="text" id="patFormId" placeholder="Ej. PAC-001" />
+          </div>
+          <div class="field">
+            <label for="patFormName">Nombre completo *</label>
+            <input type="text" id="patFormName" placeholder="Nombre del paciente" />
+          </div>
+          <div class="field">
+            <label for="patFormAge">Edad</label>
+            <input type="number" id="patFormAge" min="0" max="125" placeholder="Ej. 68" />
+          </div>
+          <div class="field">
+            <label for="patFormOrigin">Origen / Modalidad</label>
+            <select id="patFormOrigin">
+              <option value="clinica">Clínica</option>
+              <option value="domicilio">Domicilio</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="patFormPhone">Teléfono WhatsApp</label>
+            <input type="text" id="patFormPhone" placeholder="Ej. 99881122" />
+          </div>
+          <div class="field">
+            <label for="patFormAddress">Dirección</label>
+            <input type="text" id="patFormAddress" placeholder="Dirección completa" />
+          </div>
+        </div>
+        <div class="actions-row">
+          <button type="button" class="btn btn-primary" id="btnSavePatientDirectory">Guardar paciente</button>
+          <button type="button" class="btn btn-secondary" id="btnResetPatientForm">Limpiar campos</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Directorio de pacientes</h2>
+          <input type="search" id="searchPatientInput" placeholder="Filtrar por ID, nombre o dirección..." style="max-width:280px;" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Edad</th>
+                <th>Modalidad</th>
+                <th>Teléfono</th>
+                <th>Dirección</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="patientsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÓDULO 4: HISTORIAL Y ANULACIONES -->
+    <section id="tab-historial" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Movimientos registrados y usuario</h2>
+          <span class="small muted">Anular revierte automáticamente el inventario de ese movimiento</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha/Hora</th>
+                <th>Tipo</th>
+                <th>Paciente / Detalle</th>
+                <th>Registró</th>
+                <th class="right">Total</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÓDULO 5: REGLAS Y CONEXIÓN FIREBASE -->
+    <section id="tab-config" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Reglas de negocio y descuentos</h2>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="cfgClinicName">Nombre de la clínica</label>
+            <input type="text" id="cfgClinicName" />
+          </div>
+          <div class="field">
+            <label for="cfgSenior3Pct">Descuento Tercera Edad (%)</label>
+            <input type="number" id="cfgSenior3Pct" min="0" max="100" step="1" />
+          </div>
+          <div class="field">
+            <label for="cfgSenior3Age">Edad mínima Tercera Edad</label>
+            <input type="number" id="cfgSenior3Age" min="50" max="110" step="1" />
+          </div>
+          <div class="field">
+            <label for="cfgSenior4Pct">Descuento Cuarta Edad / Especial (%)</label>
+            <input type="number" id="cfgSenior4Pct" min="0" max="100" step="1" />
+          </div>
+          <div class="field">
+            <label for="cfgExpiryDays">Alerta vencimiento próximo (días)</label>
+            <input type="number" id="cfgExpiryDays" min="1" max="180" step="1" />
+          </div>
+        </div>
+        <div class="actions-row">
+          <button type="button" class="btn btn-primary" id="btnSaveConfig">Guardar configuración</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Firebase y roles de usuario (siguiente paso)</h2>
+        </div>
+        <p class="small muted" style="margin-top:0;">
+          Al pasar a <strong>Firebase Auth + Firestore</strong> (solo texto, sin imágenes), podemos asignar roles por usuario (por ejemplo: <code>enfermeria</code> para registrar ingresos/ventas y <code>admin</code> para anular movimientos, editar precios o ver reportes).
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL COMPROBANTE / FACTURA / PRESUPUESTO -->
+  <div class="modal-backdrop" id="docModal" role="dialog" aria-modal="true" aria-labelledby="docModalTitle">
+    <div class="modal-card">
+      <div class="doc-header">
+        <div>
+          <h2 id="docModalTitle" style="margin:0;">Comprobante Clínico</h2>
+          <div id="docClinicSub" class="small muted"></div>
+        </div>
+        <div class="right">
+          <div id="docCode" style="font-weight:700;"></div>
+          <div id="docDate" class="small muted"></div>
+          <div id="docOperator" class="small muted"></div>
+        </div>
+      </div>
+
+      <div id="docPatientBox" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:0.75rem; margin-bottom:1rem; font-size:0.86rem;"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Concepto</th>
+              <th class="right">Cant.</th>
+              <th class="right">Precio (L.)</th>
+              <th class="right">Importe</th>
+            </tr>
+          </thead>
+          <tbody id="docItemsBody"></tbody>
+        </table>
+      </div>
+
+      <div class="totals-box" id="docTotalsBox"></div>
+
+      <p id="docNotesLine" class="small muted" style="margin-top:0.85rem;"></p>
+
+      <div class="actions-row no-print" style="justify-content:flex-end; margin-top:1.1rem;">
+        <button type="button" class="btn btn-secondary" id="btnCloseDocModal">Cerrar</button>
+        <button type="button" class="btn btn-secondary" id="btnPrintDoc">Imprimir</button>
+        <button type="button" class="btn btn-accent" id="btnDownloadPdf">Descargar PDF</button>
+        <button type="button" class="btn btn-whatsapp" id="btnSendWhatsApp">Enviar por WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    const STORAGE_KEY = "clinica_genesis_state_v1";
+
+    const DEFAULT_STATE = {
+      config: {
+        clinicName: "Servicios de enfermeria genesis",
+        senior3Pct: 25,
+        senior3Age: 60,
+        senior4Pct: 35,
+        expiryAlertDays: 30
+      },
+      patients: [
+        {
+          id: "PAC-001",
+          name: "Elena Matamoros",
+          age: 74,
+          origin: "domicilio",
+          phone: "99881122",
+          address: "Col. Las Hadas, casa #14"
+        },
+        {
+          id: "PAC-002",
+          name: "Carlos Mendoza",
+          age: 42,
+          origin: "clinica",
+          phone: "98773344",
+          address: "Barrio El Centro"
+        }
+      ],
+      inventory: [
+        {
+          id: "INV-01",
+          name: "Sonda nasogástrica #16",
+          type: "insumo",
+          qty: 3,
+          minQty: 5,
+          expiry: daysFromNow(18),
+          cost: 95.0,
+          price: 160.0
+        },
+        {
+          id: "INV-02",
+          name: "Caja de guantes (100 u)",
+          type: "insumo",
+          qty: 12,
+          minQty: 4,
+          expiry: daysFromNow(140),
+          cost: 130.0,
+          price: 210.0
+        },
+        {
+          id: "INV-03",
+          name: "Paquete de gasas estériles",
+          type: "insumo",
+          qty: 25,
+          minQty: 10,
+          expiry: daysFromNow(220),
+          cost: 22.0,
+          price: 45.0
+        },
+        {
+          id: "SRV-01",
+          name: "Consulta médica general",
+          type: "consulta",
+          qty: 9999,
+          minQty: 0,
+          expiry: "",
+          cost: 0,
+          price: 350.0
+        },
+        {
+          id: "LAB-01",
+          name: "Hemograma completo (Lab)",
+          type: "laboratorio",
+          qty: 9999,
+          minQty: 0,
+          expiry: "",
+          cost: 120.0,
+          price: 260.0
+        },
+        {
+          id: "LAB-02",
+          name: "Creatinina sérica (Lab)",
+          type: "laboratorio",
+          qty: 9999,
+          minQty: 0,
+          expiry: "",
+          cost: 80.0,
+          price: 180.0
+        }
+      ],
+      transactions: []
+    };
+
+    function daysFromNow(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function todayISO() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function fmtMoney(n) {
+      const num = Number(n) || 0;
+      return "L. " + num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // Versión ASCII-segura para jsPDF estándar
+    function pdfMoney(n) {
+      const num = Number(n) || 0;
+      return "L. " + num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    let state = loadState();
+    let opMode = "sale";
+    let activePatient = null;
+    let draftLines = [];
+    let currentModalTx = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          config: { ...DEFAULT_STATE.config, ...(parsed.config || {}) },
+          patients: Array.isArray(parsed.patients) ? parsed.patients : structuredClone(DEFAULT_STATE.patients),
+          inventory: Array.isArray(parsed.inventory) ? parsed.inventory : structuredClone(DEFAULT_STATE.inventory),
+          transactions: Array.isArray(parsed.transactions) ? parsed.transactions : []
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function persistState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      el.className = `toast ${type}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+        renderAll();
+      });
+    });
+
+    // Modos de operación
+    function setOperationMode(mode) {
+      opMode = mode;
+      const isRestock = mode === "restock";
+      document.getElementById("patientBlock").style.display = isRestock ? "none" : "block";
+      document.getElementById("restockBlock").style.display = isRestock ? "block" : "none";
+      document.getElementById("linesCard").style.display = isRestock ? "none" : "block";
+
+      const mapBtns = {
+        sale: "modeSaleBtn",
+        quote: "modeQuoteBtn",
+        cai: "modeCaiBtn",
+        restock: "modeRestockBtn"
+      };
+      Object.entries(mapBtns).forEach(([m, id]) => {
+        const el = document.getElementById(id);
+        el.className = m === mode ? "btn btn-primary" : "btn btn-secondary";
+      });
+
+      const titles = {
+        sale: "2. Detalle de venta / comprobante (descuenta insumos automáticamente)",
+        quote: "2. Detalle de presupuesto / cotización (no descuenta inventario)",
+        cai: "2. Detalle para factura CAI impresa (descuenta insumos y genera guía de cobro)",
+        restock: ""
+      };
+      if (titles[mode]) document.getElementById("linesTitle").textContent = titles[mode];
+
+      const saveLabels = {
+        sale: "Guardar venta y abrir comprobante",
+        quote: "Guardar presupuesto y abrir comprobante",
+        cai: "Guardar registro CAI y abrir comprobante"
+      };
+      if (saveLabels[mode]) document.getElementById("btnSaveOperation").textContent = saveLabels[mode];
+
+      populateRestockSelect();
+      renderTotals();
+    }
+
+    document.getElementById("modeSaleBtn").addEventListener("click", () => setOperationMode("sale"));
+    document.getElementById("modeQuoteBtn").addEventListener("click", () => setOperationMode("quote"));
+    document.getElementById("modeCaiBtn").addEventListener("click", () => setOperationMode("cai"));
+    document.getElementById("modeRestockBtn").addEventListener("click", () => setOperationMode("restock"));
+
+    // Búsqueda paciente por ID
+    function findPatientById(rawId) {
+      const cleanId = (rawId || "").trim().toLowerCase();
+      if (!cleanId) return null;
+      return state.patients.find((p) => p.id.toLowerCase() === cleanId) || null;
+    }
+
+    function applyPatientToOperation(patient) {
+      activePatient = patient;
+      if (!patient) {
+        document.getElementById("opPatientName").value = "";
+        document.getElementById("opPatientOrigin").value = "";
+        document.getElementById("opPatientAge").value = "";
+        renderTotals();
+        return;
+      }
+      document.getElementById("lookupPatientId").value = patient.id;
+      document.getElementById("opPatientName").value = patient.name;
+      document.getElementById("opPatientOrigin").value =
+        patient.origin === "domicilio"
+          ? `Domicilio (${patient.address || "sin dirección"})`
+          : "Clínica";
+
+      const ageNum = Number(patient.age);
+      const isSenior3 = !Number.isNaN(ageNum) && patient.age !== null && patient.age !== "" && ageNum >= Number(state.config.senior3Age);
+      document.getElementById("opPatientAge").value =
+        patient.age === null || patient.age === "" || Number.isNaN(ageNum)
+          ? "Edad no indicada"
+          : `${ageNum} años${isSenior3 ? ` · 3ra edad (${state.config.senior3Pct}%)` : ""}`;
+
+      if (isSenior3 && document.getElementById("discountRuleSelect").value === "none") {
+        document.getElementById("discountRuleSelect").value = "senior3";
+      }
+      renderTotals();
+    }
+
+    document.getElementById("btnFindPatient").addEventListener("click", () => {
+      const idVal = document.getElementById("lookupPatientId").value.trim();
+      if (!idVal) {
+        showToast("Escribe el ID del paciente para buscar.", "warn");
+        return;
+      }
+      const found = findPatientById(idVal);
+      if (found) {
+        applyPatientToOperation(found);
+        document.getElementById("quickNewPatientBox").style.display = "none";
+        showToast(`Paciente encontrado: ${found.name}`);
+      } else {
+        applyPatientToOperation(null);
+        document.getElementById("quickNewPatientBox").style.display = "block";
+        document.getElementById("newPatId").value = idVal;
+        document.getElementById("newPatName").focus();
+        showToast("ID no encontrado. Puedes registrarlo rápido aquí.", "warn");
+      }
+    });
+
+    document.getElementById("lookupPatientId").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        document.getElementById("btnFindPatient").click();
+      }
+    });
+
+    document.getElementById("btnQuickNewPatient").addEventListener("click", () => {
+      const box = document.getElementById("quickNewPatientBox");
+      const currentVal = document.getElementById("lookupPatientId").value.trim();
+      box.style.display = box.style.display === "none" ? "block" : "none";
+      if (currentVal && !document.getElementById("newPatId").value) {
+        document.getElementById("newPatId").value = currentVal;
+      }
+    });
+
+    document.getElementById("btnCancelQuickPatient").addEventListener("click", () => {
+      document.getElementById("quickNewPatientBox").style.display = "none";
+    });
+
+    document.getElementById("btnSaveQuickPatient").addEventListener("click", () => {
+      const id = document.getElementById("newPatId").value.trim();
+      const name = document.getElementById("newPatName").value.trim();
+      const ageRaw = document.getElementById("newPatAge").value.trim();
+      const age = ageRaw === "" ? null : Number(ageRaw);
+      const origin = document.getElementById("newPatOrigin").value;
+      const phone = document.getElementById("newPatPhone").value.trim();
+      const address = document.getElementById("newPatAddress").value.trim();
+
+      if (!id || !name) {
+        showToast("ID y nombre del paciente son obligatorios.", "error");
+        return;
+      }
+      if (findPatientById(id)) {
+        showToast("Ese ID ya existe. Usa Buscar ID.", "warn");
+        return;
+      }
+
+      const patient = { id, name, age, origin, phone, address };
+      state.patients.push(patient);
+      persistState();
+      applyPatientToOperation(patient);
+      document.getElementById("quickNewPatientBox").style.display = "none";
+      ["newPatId", "newPatName", "newPatAge", "newPatPhone", "newPatAddress"].forEach((k) => {
+        document.getElementById(k).value = "";
+      });
+      renderKpis();
+      renderPatientsTable();
+      showToast(`Paciente ${name} guardado.`);
+    });
+
+    // Ítems e ingreso
+    function populateItemSelects() {
+      const sel = document.getElementById("addItemSelect");
+      const current = sel.value;
+      sel.innerHTML = state.inventory
+        .map((item) => {
+          const stockLabel = item.type === "insumo" ? ` [Stock: ${item.qty}]` : "";
+          return `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}${stockLabel} — ${fmtMoney(item.price)}</option>`;
+        })
+        .join("");
+      if (current && state.inventory.some((i) => i.id === current)) {
+        sel.value = current;
+      }
+    }
+
+    function populateRestockSelect() {
+      const sel = document.getElementById("restockItemSelect");
+      const insumos = state.inventory.filter((i) => i.type === "insumo");
+      sel.innerHTML = insumos
+        .map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)} (Actual: ${item.qty})</option>`)
+        .join("");
+      if (insumos.length > 0) {
+        onRestockSelectChange();
+      }
+    }
+
+    function onRestockSelectChange() {
+      const id = document.getElementById("restockItemSelect").value;
+      const item = state.inventory.find((i) => i.id === id);
+      if (!item) return;
+      document.getElementById("restockExpiry").value = item.expiry || daysFromNow(180);
+      document.getElementById("restockMinAlert").value = item.minQty ?? 5;
+      document.getElementById("restockCost").value = item.cost ?? 0;
+      document.getElementById("restockPrice").value = item.price ?? 0;
+    }
+
+    document.getElementById("restockItemSelect").addEventListener("change", onRestockSelectChange);
+
+    document.getElementById("btnSaveRestock").addEventListener("click", () => {
+      const id = document.getElementById("restockItemSelect").value;
+      const qty = parseInt(document.getElementById("restockQty").value, 10);
+      const expiry = document.getElementById("restockExpiry").value;
+      const minQty = parseInt(document.getElementById("restockMinAlert").value, 10);
+      const cost = parseFloat(document.getElementById("restockCost").value);
+      const price = parseFloat(document.getElementById("restockPrice").value);
+
+      const item = state.inventory.find((i) => i.id === id);
+      if (!item || Number.isNaN(qty) || qty < 1) {
+        showToast("Selecciona un insumo y una cantidad válida (≥ 1).", "error");
+        return;
+      }
+
+      item.qty = (Number(item.qty) || 0) + qty;
+      if (expiry) item.expiry = expiry;
+      if (!Number.isNaN(minQty) && minQty >= 0) item.minQty = minQty;
+      if (!Number.isNaN(cost) && cost >= 0) item.cost = cost;
+      if (!Number.isNaN(price) && price >= 0) item.price = price;
+
+      const tx = {
+        id: "MOV-" + Date.now().toString().slice(-6),
+        date: new Date().toLocaleString("es-HN"),
+        dateISO: todayISO(),
+        type: "restock",
+        typeLabel: "Ingreso de insumo",
+        status: "activo",
+        operator: document.getElementById("operatorSelect").value,
+        patient: null,
+        items: [{ itemId: item.id, name: item.name, type: item.type, qty, unitPrice: item.price }],
+        subtotal: 0,
+        discountPct: 0,
+        discountAmount: 0,
+        total: 0,
+        notes: `Ingreso de +${qty} ${item.name} (Venc.: ${item.expiry || "N/A"})`
+      };
+
+      state.transactions.unshift(tx);
+      persistState();
+      document.getElementById("restockQty").value = "1";
+      renderAll();
+      showToast(`Ingresaron +${qty} de "${item.name}". Nuevo stock: ${item.qty}.`);
+    });
+
+    // Líneas de cobro / cotización
+    document.getElementById("btnAddLine").addEventListener("click", () => {
+      const itemId = document.getElementById("addItemSelect").value;
+      const qty = parseInt(document.getElementById("addItemQty").value, 10);
+      const item = state.inventory.find((i) => i.id === itemId);
+
+      if (!item || Number.isNaN(qty) || qty < 1) {
+        showToast("Elige un ítem y cantidad válida.", "warn");
+        return;
+      }
+
+      if (opMode !== "quote" && item.type === "insumo" && qty > item.qty) {
+        showToast(`Stock insuficiente de "${item.name}" (disponible: ${item.qty}).`, "error");
+        return;
+      }
+
+      const existing = draftLines.find((l) => l.itemId === item.id);
+      if (existing) {
+        const nextQty = existing.qty + qty;
+        if (opMode !== "quote" && item.type === "insumo" && nextQty > item.qty) {
+          showToast(`No puedes exceder el stock disponible (${item.qty}).`, "error");
+          return;
+        }
+        existing.qty = nextQty;
+      } else {
+        draftLines.push({
+          itemId: item.id,
+          name: item.name,
+          type: item.type,
+          qty,
+          unitPrice: Number(item.price) || 0
+        });
+      }
+
+      document.getElementById("addItemQty").value = "1";
+      renderDraftLines();
+    });
+
+    function renderDraftLines() {
+      const tbody = document.getElementById("linesBody");
+      if (draftLines.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="muted" style="text-align:center; padding:1rem;">
+              Agrega insumos (gasas, guantes, sondas), consultas o exámenes de laboratorio.
+            </td>
+          </tr>`;
+        renderTotals();
+        return;
+      }
+
+      tbody.innerHTML = draftLines
+        .map((line, idx) => {
+          const invItem = state.inventory.find((i) => i.id === line.itemId);
+          const stockText = line.type === "insumo" ? (invItem ? invItem.qty : 0) : "Servicio";
+          const lineSub = (Number(line.qty) || 0) * (Number(line.unitPrice) || 0);
+          return `
+            <tr>
+              <td><strong>${escapeHtml(line.name)}</strong></td>
+              <td><span class="badge badge-info">${escapeHtml(line.type)}</span></td>
+              <td>${escapeHtml(String(stockText))}</td>
+              <td>
+                <input type="number" min="1" value="${line.qty}" data-line-idx="${idx}" class="line-qty-input" style="width:76px;" />
+              </td>
+              <td>
+                <input type="number" min="0" step="0.01" value="${line.unitPrice}" data-line-idx="${idx}" class="line-price-input" style="width:95px;" />
+              </td>
+              <td class="right"><strong>${fmtMoney(lineSub)}</strong></td>
+              <td>
+                <button type="button" class="btn btn-danger-outline" data-remove-idx="${idx}" title="Quitar">✕</button>
+              </td>
+            </tr>`;
+        })
+        .join("");
+
+      tbody.querySelectorAll(".line-qty-input").forEach((inp) => {
+        inp.addEventListener("change", () => {
+          const idx = Number(inp.dataset.lineIdx);
+          const val = parseInt(inp.value, 10);
+          if (Number.isNaN(val) || val < 1) {
+            inp.value = draftLines[idx].qty;
+            return;
+          }
+          const invItem = state.inventory.find((i) => i.id === draftLines[idx].itemId);
+          if (opMode !== "quote" && draftLines[idx].type === "insumo" && invItem && val > invItem.qty) {
+            showToast(`Máximo disponible: ${invItem.qty}`, "warn");
+            inp.value = draftLines[idx].qty;
+            return;
+          }
+          draftLines[idx].qty = val;
+          renderDraftLines();
+        });
+      });
+
+      tbody.querySelectorAll(".line-price-input").forEach((inp) => {
+        inp.addEventListener("change", () => {
+          const idx = Number(inp.dataset.lineIdx);
+          const val = parseFloat(inp.value);
+          if (Number.isNaN(val) || val < 0) {
+            inp.value = draftLines[idx].unitPrice;
+            return;
+          }
+          draftLines[idx].unitPrice = val;
+          renderDraftLines();
+        });
+      });
+
+      tbody.querySelectorAll("[data-remove-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          draftLines.splice(Number(btn.dataset.removeIdx), 1);
+          renderDraftLines();
+        });
+      });
+
+      renderTotals();
+    }
+
+    function getDiscountPct() {
+      const rule = document.getElementById("discountRuleSelect").value;
+      if (rule === "senior3") return Number(state.config.senior3Pct) || 0;
+      if (rule === "senior4") return Number(state.config.senior4Pct) || 0;
+      return 0;
+    }
+
+    function renderTotals() {
+      const subtotal = draftLines.reduce((acc, l) => acc + (Number(l.qty) || 0) * (Number(l.unitPrice) || 0), 0);
+      const pct = getDiscountPct();
+      const discountAmount = subtotal * (pct / 100);
+      const total = Math.max(0, subtotal - discountAmount);
+
+      document.getElementById("sumSubtotal").textContent = fmtMoney(subtotal);
+      document.getElementById("sumDiscountLabel").textContent = `Descuento (${pct}%):`;
+      document.getElementById("sumDiscount").textContent = `-${fmtMoney(discountAmount)}`;
+      document.getElementById("sumTotal").textContent = fmtMoney(total);
+    }
+
+    document.getElementById("discountRuleSelect").addEventListener("change", renderTotals);
+
+    function clearOperation() {
+      draftLines = [];
+      activePatient = null;
+      document.getElementById("lookupPatientId").value = "";
+      document.getElementById("opPatientName").value = "";
+      document.getElementById("opPatientOrigin").value = "";
+      document.getElementById("opPatientAge").value = "";
+      document.getElementById("opNotes").value = "";
+      document.getElementById("discountRuleSelect").value = "none";
+      document.getElementById("quickNewPatientBox").style.display = "none";
+      renderDraftLines();
+    }
+
+    document.getElementById("btnClearOperation").addEventListener("click", clearOperation);
+
+    document.getElementById("btnSaveOperation").addEventListener("click", () => {
+      if (draftLines.length === 0) {
+        showToast("Agrega al menos un insumo, consulta o examen.", "error");
+        return;
+      }
+
+      if (opMode !== "quote") {
+        for (const line of draftLines) {
+          if (line.type === "insumo") {
+            const invItem = state.inventory.find((i) => i.id === line.itemId);
+            if (!invItem || line.qty > invItem.qty) {
+              showToast(`Stock insuficiente para ${line.name}.`, "error");
+              return;
+            }
+          }
+        }
+        for (const line of draftLines) {
+          if (line.type === "insumo") {
+            const invItem = state.inventory.find((i) => i.id === line.itemId);
+            if (invItem) invItem.qty = Math.max(0, Number(invItem.qty) - Number(line.qty));
+          }
+        }
+      }
+
+      const subtotal = draftLines.reduce((acc, l) => acc + l.qty * l.unitPrice, 0);
+      const discountPct = getDiscountPct();
+      const discountAmount = subtotal * (discountPct / 100);
+      const total = Math.max(0, subtotal - discountAmount);
+
+      const typeMap = {
+        sale: "Venta / Comprobante",
+        quote: "Presupuesto / Cotización",
+        cai: "Guía Factura CAI (Impresa)"
+      };
+
+      const tx = {
+        id: (opMode === "quote" ? "COT-" : "CMP-") + Date.now().toString().slice(-6),
+        date: new Date().toLocaleString("es-HN"),
+        dateISO: todayISO(),
+        type: opMode,
+        typeLabel: typeMap[opMode] || "Movimiento",
+        status: "activo",
+        operator: document.getElementById("operatorSelect").value,
+        patient: activePatient ? { ...activePatient } : null,
+        items: draftLines.map((l) => ({ ...l })),
+        subtotal,
+        discountPct,
+        discountAmount,
+        total,
+        notes: document.getElementById("opNotes").value.trim()
+      };
+
+      state.transactions.unshift(tx);
+      persistState();
+      renderAll();
+      openDocumentModal(tx);
+      clearOperation();
+      showToast(`${tx.typeLabel} guardado.`);
+    });
+
+    // Modal comprobante + Descarga PDF + WhatsApp
+    function openDocumentModal(tx) {
+      currentModalTx = tx;
+      document.getElementById("docClinicSub").textContent = state.config.clinicName;
+      document.getElementById("docModalTitle").textContent = tx.typeLabel;
+      document.getElementById("docCode").textContent = `Folio: ${tx.id}`;
+      document.getElementById("docDate").textContent = `Fecha: ${tx.date}`;
+      document.getElementById("docOperator").textContent = `Registró: ${tx.operator}`;
+
+      if (tx.patient) {
+        document.getElementById("docPatientBox").innerHTML = `
+          <strong>Paciente:</strong> ${escapeHtml(tx.patient.name)} (ID: <code>${escapeHtml(tx.patient.id)}</code>)
+          · <strong>Modalidad:</strong> ${escapeHtml(tx.patient.origin === "domicilio" ? "Domicilio" : "Clínica")}
+          ${tx.patient.age != null && tx.patient.age !== "" ? ` · <strong>Edad:</strong> ${escapeHtml(String(tx.patient.age))} años` : ""}
+          ${tx.patient.phone ? ` · <strong>Tel:</strong> ${escapeHtml(tx.patient.phone)}` : ""}
+          ${tx.patient.address ? `<br><strong>Dirección:</strong> ${escapeHtml(tx.patient.address)}` : ""}
+        `;
+      } else {
+        document.getElementById("docPatientBox").innerHTML = `<strong>Paciente / Cliente:</strong> General / No especificado`;
+      }
+
+      document.getElementById("docItemsBody").innerHTML = tx.items
+        .map(
+          (it) => `
+          <tr>
+            <td>${escapeHtml(it.name)}</td>
+            <td class="right">${it.qty}</td>
+            <td class="right">${fmtMoney(it.unitPrice)}</td>
+            <td class="right">${fmtMoney(it.qty * it.unitPrice)}</td>
+          </tr>`
+        )
+        .join("");
+
+      document.getElementById("docTotalsBox").innerHTML = `
+        <div class="totals-line"><span>Subtotal:</span><strong>${fmtMoney(tx.subtotal)}</strong></div>
+        <div class="totals-line"><span>Descuento (${tx.discountPct}%):</span><strong>-${fmtMoney(tx.discountAmount)}</strong></div>
+        <div class="totals-line grand"><span>Total:</span><span>${fmtMoney(tx.total)}</span></div>
+      `;
+
+      document.getElementById("docNotesLine").textContent = tx.notes ? `Nota: ${tx.notes}` : "";
+      document.getElementById("docModal").classList.add("open");
+    }
+
+    document.getElementById("btnCloseDocModal").addEventListener("click", () => {
+      document.getElementById("docModal").classList.remove("open");
+    });
+
+    document.getElementById("btnPrintDoc").addEventListener("click", () => {
+      window.print();
+    });
+
+    function sanitizePdfText(str) {
+      return String(str ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    document.getElementById("btnDownloadPdf").addEventListener("click", () => {
+      if (!currentModalTx) return;
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast("No cargó la librería PDF; usa Imprimir > Guardar como PDF.", "warn");
+        window.print();
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: "pt", format: "letter" });
+      let y = 48;
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(15);
+      doc.text(sanitizePdfText(state.config.clinicName), 40, y);
+
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "normal");
+      y += 18;
+      doc.text(sanitizePdfText(`${currentModalTx.typeLabel} | Folio: ${currentModalTx.id}`), 40, y);
+      y += 14;
+      doc.text(sanitizePdfText(`Fecha: ${currentModalTx.date} | Registro: ${currentModalTx.operator}`), 40, y);
+
+      y += 22;
+      doc.setFont("helvetica", "bold");
+      doc.text("Paciente:", 40, y);
+      doc.setFont("helvetica", "normal");
+      const patLine = currentModalTx.patient
+        ? `${currentModalTx.patient.name} (ID: ${currentModalTx.patient.id}) - ${currentModalTx.patient.origin}`
+        : "General / No especificado";
+      doc.text(sanitizePdfText(patLine), 95, y);
+
+      if (currentModalTx.patient?.address) {
+        y += 14;
+        doc.text(sanitizePdfText(`Direccion: ${currentModalTx.patient.address}`), 40, y);
+      }
+
+      y += 24;
+      doc.setFont("helvetica", "bold");
+      doc.text("Concepto", 40, y);
+      doc.text("Cant.", 340, y, { align: "right" });
+      doc.text("P. Unit.", 430, y, { align: "right" });
+      doc.text("Importe", 550, y, { align: "right" });
+
+      y += 8;
+      doc.line(40, y, 550, y);
+      y += 16;
+      doc.setFont("helvetica", "normal");
+
+      for (const it of currentModalTx.items) {
+        doc.text(sanitizePdfText(it.name), 40, y);
+        doc.text(String(it.qty), 340, y, { align: "right" });
+        doc.text(sanitizePdfText(pdfMoney(it.unitPrice)), 430, y, { align: "right" });
+        doc.text(sanitizePdfText(pdfMoney(it.qty * it.unitPrice)), 550, y, { align: "right" });
+        y += 18;
+      }
+
+      y += 10;
+      doc.line(330, y, 550, y);
+      y += 18;
+      doc.text(`Subtotal: ${sanitizePdfText(pdfMoney(currentModalTx.subtotal))}`, 550, y, { align: "right" });
+      y += 16;
+      doc.text(`Descuento (${currentModalTx.discountPct}%): -${sanitizePdfText(pdfMoney(currentModalTx.discountAmount))}`, 550, y, { align: "right" });
+      y += 20;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(12);
+      doc.text(`TOTAL: ${sanitizePdfText(pdfMoney(currentModalTx.total))}`, 550, y, { align: "right" });
+
+      if (currentModalTx.notes) {
+        y += 28;
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(10);
+        doc.text(sanitizePdfText(`Nota: ${currentModalTx.notes}`), 40, y);
+      }
+
+      doc.save(`${currentModalTx.id}.pdf`);
+      showToast(`PDF ${currentModalTx.id}.pdf descargado.`);
+    });
+
+    document.getElementById("btnSendWhatsApp").addEventListener("click", () => {
+      if (!currentModalTx) return;
+      let rawPhone = (currentModalTx.patient?.phone || "").replace(/\D/g, "");
+      if (!rawPhone) {
+        const entered = window.prompt("Ingresa el número de WhatsApp (ej. 99881122 o con código 50499881122):");
+        if (!entered) return;
+        rawPhone = entered.replace(/\D/g, "");
+      }
+      if (!rawPhone) {
+        showToast("Número de WhatsApp no válido.", "warn");
+        return;
+      }
+
+      // Si es número local de 8 dígitos en Honduras, antepone 504
+      const waPhone = rawPhone.length === 8 ? "504" + rawPhone : rawPhone;
+
+      const linesText = currentModalTx.items
+        .map((it) => `• ${it.name} x${it.qty}: ${fmtMoney(it.qty * it.unitPrice)}`)
+        .join("\n");
+
+      const msg = [
+        `*${state.config.clinicName}*`,
+        `${currentModalTx.typeLabel} — *${currentModalTx.id}*`,
+        `Fecha: ${currentModalTx.date}`,
+        currentModalTx.patient ? `Paciente: ${currentModalTx.patient.name}` : "",
+        "",
+        linesText,
+        "",
+        `Subtotal: ${fmtMoney(currentModalTx.subtotal)}`,
+        currentModalTx.discountPct > 0 ? `Descuento (${currentModalTx.discountPct}%): -${fmtMoney(currentModalTx.discountAmount)}` : "",
+        `*Total: ${fmtMoney(currentModalTx.total)}*`,
+        currentModalTx.notes ? `Nota: ${currentModalTx.notes}` : ""
+      ]
+        .filter(Boolean)
+        .join("\n");
+
+      const url = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    });
+
+    // Crear ítem inventario
+    document.getElementById("btnCreateInvItem").addEventListener("click", () => {
+      const name = document.getElementById("newInvName").value.trim();
+      const type = document.getElementById("newInvType").value;
+      const qty = parseInt(document.getElementById("newInvQty").value, 10) || 0;
+      const minQty = parseInt(document.getElementById("newInvMin").value, 10) || 0;
+      const expiry = document.getElementById("newInvExpiry").value;
+      const cost = parseFloat(document.getElementById("newInvCost").value) || 0;
+      const price = parseFloat(document.getElementById("newInvPrice").value) || 0;
+
+      if (!name) {
+        showToast("Escribe el nombre del producto o servicio.", "error");
+        return;
+      }
+
+      const prefix = type === "insumo" ? "INV" : type === "consulta" ? "SRV" : "LAB";
+      state.inventory.push({
+        id: `${prefix}-${Date.now().toString().slice(-5)}`,
+        name,
+        type,
+        qty: type === "insumo" ? qty : 9999,
+        minQty: type === "insumo" ? minQty : 0,
+        expiry: type === "insumo" ? expiry : "",
+        cost,
+        price
+      });
+
+      persistState();
+      document.getElementById("newInvName").value = "";
+      document.getElementById("newInvQty").value = "0";
+      document.getElementById("newInvExpiry").value = "";
+      renderAll();
+      showToast(`"${name}" agregado al catálogo.`);
+    });
+
+    function getItemAlerts(item) {
+      const alerts = [];
+      if (item.type !== "insumo") return alerts;
+
+      if (Number(item.qty) <= Number(item.minQty)) {
+        alerts.push({ kind: "low", label: `Comprar (quedan ${item.qty})` });
+      }
+
+      if (item.expiry) {
+        const diffDays = Math.ceil((new Date(item.expiry + "T00:00:00") - new Date(todayISO() + "T00:00:00")) / (1000 * 60 * 60 * 24));
+        const limit = Number(state.config.expiryAlertDays) || 30;
+        if (diffDays < 0) {
+          alerts.push({ kind: "exp", label: "Vencido" });
+        } else if (diffDays <= limit) {
+          alerts.push({ kind: "exp", label: `Vence en ${diffDays}d` });
+        }
+      }
+      return alerts;
+    }
+
+    function renderInventoryTable() {
+      const tbody = document.getElementById("inventoryTableBody");
+      tbody.innerHTML = state.inventory
+        .map((item) => {
+          const alerts = getItemAlerts(item);
+          let statusHtml = `<span class="badge badge-ok">OK</span>`;
+          if (alerts.length > 0) {
+            statusHtml = alerts
+              .map((a) => `<span class="badge ${a.kind === "low" ? "badge-danger" : "badge-warn"}">${escapeHtml(a.label)}</span>`)
+              .join(" ");
+          }
+          const qtyDisplay = item.type === "insumo" ? `<strong>${item.qty}</strong>` : `<span class="muted">Servicio</span>`;
+          const minDisplay = item.type === "insumo" ? item.minQty : "—";
+          const expDisplay = item.type === "insumo" && item.expiry ? item.expiry : "—";
+
+          return `
+            <tr>
+              <td><strong>${escapeHtml(item.name)}</strong></td>
+              <td>${escapeHtml(item.type)}</td>
+              <td>${qtyDisplay}</td>
+              <td>${minDisplay}</td>
+              <td>${escapeHtml(expDisplay)}</td>
+              <td>${fmtMoney(item.cost)}</td>
+              <td><strong>${fmtMoney(item.price)}</strong></td>
+              <td>${statusHtml}</td>
+            </tr>`;
+        })
+        .join("");
+    }
+
+    // Pacientes globales
+    document.getElementById("btnSavePatientDirectory").addEventListener("click", () => {
+      const id = document.getElementById("patFormId").value.trim();
+      const name = document.getElementById("patFormName").value.trim();
+      const ageRaw = document.getElementById("patFormAge").value.trim();
+      const age = ageRaw === "" ? null : Number(ageRaw);
+      const origin = document.getElementById("patFormOrigin").value;
+      const phone = document.getElementById("patFormPhone").value.trim();
+      const address = document.getElementById("patFormAddress").value.trim();
+
+      if (!id || !name) {
+        showToast("ID y nombre del paciente son obligatorios.", "error");
+        return;
+      }
+
+      const idx = state.patients.findIndex((p) => p.id.toLowerCase() === id.toLowerCase());
+      const record = { id, name, age, origin, phone, address };
+      if (idx >= 0) {
+        state.patients[idx] = record;
+        showToast(`Datos de ${name} actualizados.`);
+      } else {
+        state.patients.push(record);
+        showToast(`Paciente ${name} registrado.`);
+      }
+
+      persistState();
+      renderAll();
+    });
+
+    document.getElementById("btnResetPatientForm").addEventListener("click", () => {
+      ["patFormId", "patFormName", "patFormAge", "patFormPhone", "patFormAddress"].forEach((k) => {
+        document.getElementById(k).value = "";
+      });
+      document.getElementById("patFormOrigin").value = "clinica";
+    });
+
+    document.getElementById("searchPatientInput").addEventListener("input", renderPatientsTable);
+
+    function renderPatientsTable() {
+      const q = (document.getElementById("searchPatientInput").value || "").trim().toLowerCase();
+      const filtered = state.patients.filter((p) => {
+        if (!q) return true;
+        return (
+          p.id.toLowerCase().includes(q) ||
+          p.name.toLowerCase().includes(q) ||
+          (p.address || "").toLowerCase().includes(q)
+        );
+      });
+
+      const tbody = document.getElementById("patientsTableBody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;">Sin pacientes que coincidan.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map(
+          (p) => `
+          <tr>
+            <td><code>${escapeHtml(p.id)}</code></td>
+            <td><strong>${escapeHtml(p.name)}</strong></td>
+            <td>${p.age != null && p.age !== "" ? escapeHtml(String(p.age)) : "—"}</td>
+            <td><span class="badge ${p.origin === "domicilio" ? "badge-warn" : "badge-info"}">${escapeHtml(p.origin)}</span></td>
+            <td>${escapeHtml(p.phone || "—")}</td>
+            <td>${escapeHtml(p.address || "—")}</td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn btn-secondary" style="padding:0.28rem 0.55rem; font-size:0.78rem;" data-use-pat="${escapeHtml(p.id)}">Usar en cobro</button>
+              <button type="button" class="btn btn-secondary" style="padding:0.28rem 0.55rem; font-size:0.78rem;" data-edit-pat="${escapeHtml(p.id)}">Editar</button>
+            </td>
+          </tr>`
+        )
+        .join("");
+
+      tbody.querySelectorAll("[data-use-pat]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const pat = findPatientById(btn.dataset.usePat);
+          if (!pat) return;
+          document.querySelector('.tab-btn[data-tab="operacion"]').click();
+          setOperationMode("sale");
+          applyPatientToOperation(pat);
+          showToast(`Paciente ${pat.name} cargado en operación.`);
+        });
+      });
+
+      tbody.querySelectorAll("[data-edit-pat]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const pat = findPatientById(btn.dataset.editPat);
+          if (!pat) return;
+          document.getElementById("patFormId").value = pat.id;
+          document.getElementById("patFormName").value = pat.name;
+          document.getElementById("patFormAge").value = pat.age ?? "";
+          document.getElementById("patFormOrigin").value = pat.origin || "clinica";
+          document.getElementById("patFormPhone").value = pat.phone || "";
+          document.getElementById("patFormAddress").value = pat.address || "";
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+    }
+
+    // Historial y anulación
+    function renderHistoryTable() {
+      const tbody = document.getElementById("historyTableBody");
+      if (state.transactions.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center; padding:1rem;">Aún no hay movimientos registrados.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = state.transactions
+        .map((tx) => {
+          const isVoid = tx.status === "anulado";
+          const statusBadge = isVoid
+            ? `<span class="badge badge-muted">Anulado</span>`
+            : `<span class="badge badge-ok">Activo</span>`;
+          const patientText = tx.patient
+            ? `${escapeHtml(tx.patient.name)} (${escapeHtml(tx.patient.origin)})`
+            : escapeHtml(tx.notes || "Movimiento de inventario");
+
+          return `
+            <tr>
+              <td class="small">${escapeHtml(tx.date)}</td>
+              <td><strong>${escapeHtml(tx.typeLabel)}</strong> <span class="small muted">(${escapeHtml(tx.id)})</span></td>
+              <td>${patientText}</td>
+              <td class="small"><strong>${escapeHtml(tx.operator)}</strong></td>
+              <td class="right ${isVoid ? "line-through" : ""}"><strong>${tx.type === "restock" ? "—" : fmtMoney(tx.total)}</strong></td>
+              <td>${statusBadge}</td>
+              <td style="white-space:nowrap;">
+                ${tx.type !== "restock" ? `<button type="button" class="btn btn-secondary" style="padding:0.28rem 0.55rem; font-size:0.78rem;" data-view-tx="${escapeHtml(tx.id)}">Ver / PDF</button>` : ""}
+                ${!isVoid ? `<button type="button" class="btn btn-danger-outline" data-void-tx="${escapeHtml(tx.id)}">Anular</button>` : ""}
+              </td>
+            </tr>`;
+        })
+        .join("");
+
+      tbody.querySelectorAll("[data-view-tx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tx = state.transactions.find((t) => t.id === btn.dataset.viewTx);
+          if (tx) openDocumentModal(tx);
+        });
+      });
+
+      tbody.querySelectorAll("[data-void-tx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tx = state.transactions.find((t) => t.id === btn.dataset.voidTx);
+          if (!tx || tx.status === "anulado") return;
+
+          if (tx.type === "restock") {
+            const first = tx.items[0];
+            const invItem = state.inventory.find((i) => i.id === first?.itemId);
+            if (invItem) invItem.qty = Math.max(0, Number(invItem.qty) - Number(first.qty || 0));
+          } else if (tx.type !== "quote") {
+            for (const line of tx.items) {
+              if (line.type === "insumo") {
+                const invItem = state.inventory.find((i) => i.id === line.itemId);
+                if (invItem) invItem.qty = Number(invItem.qty) + Number(line.qty || 0);
+              }
+            }
+          }
+
+          tx.status = "anulado";
+          persistState();
+          renderAll();
+          showToast(`Movimiento ${tx.id} anulado e inventario revertido.`, "warn");
+        });
+      });
+    }
+
+    // KPIs
+    function renderKpis() {
+      const lowItems = [];
+      const expItems = [];
+
+      for (const item of state.inventory) {
+        const alerts = getItemAlerts(item);
+        if (alerts.some((a) => a.kind === "low")) lowItems.push(item.name);
+        if (alerts.some((a) => a.kind === "exp")) expItems.push(item.name);
+      }
+
+      document.getElementById("kpiLowStock").textContent = lowItems.length;
+      document.getElementById("kpiLowStockNames").textContent =
+        lowItems.length ? lowItems.slice(0, 2).join(", ") + (lowItems.length > 2 ? "..." : "") : "Todo en orden";
+
+      document.getElementById("kpiExpiring").textContent = expItems.length;
+      document.getElementById("kpiExpiringNames").textContent =
+        expItems.length ? expItems.slice(0, 2).join(", ") + (expItems.length > 2 ? "..." : "") : "Sin vencimientos próximos";
+
+      const domCount = state.patients.filter((p) => p.origin === "domicilio").length;
+      const cliCount = state.patients.length - domCount;
+      document.getElementById("kpiPatients").textContent = state.patients.length;
+      document.getElementById("kpiPatientsBreakdown").textContent = `${cliCount} clínica · ${domCount} domicilio`;
+
+      const today = todayISO();
+      const activeTodaySales = state.transactions
+        .filter((t) => t.status === "activo" && t.dateISO === today && t.type !== "restock" && t.type !== "quote")
+        .reduce((acc, t) => acc + (Number(t.total) || 0), 0);
+
+      document.getElementById("kpiSalesToday").textContent = fmtMoney(activeTodaySales);
+      document.getElementById("kpiTxCount").textContent = `${state.transactions.length} movimientos totales`;
+    }
+
+    // Configuración
+    function syncConfigInputs() {
+      document.getElementById("clinicTitle").textContent = state.config.clinicName;
+      document.title = `${state.config.clinicName} — Gestión`;
+      document.getElementById("cfgClinicName").value = state.config.clinicName;
+      document.getElementById("cfgSenior3Pct").value = state.config.senior3Pct;
+      document.getElementById("cfgSenior3Age").value = state.config.senior3Age;
+      document.getElementById("cfgSenior4Pct").value = state.config.senior4Pct;
+      document.getElementById("cfgExpiryDays").value = state.config.expiryAlertDays;
+
+      const s3 = document.querySelector('#discountRuleSelect option[value="senior3"]');
+      const s4 = document.querySelector('#discountRuleSelect option[value="senior4"]');
+      if (s3) s3.textContent = `Tercera edad (${state.config.senior3Pct}% desc.)`;
+      if (s4) s4.textContent = `Cuarta edad / Especial (${state.config.senior4Pct}% desc.)`;
+    }
+
+    document.getElementById("btnSaveConfig").addEventListener("click", () => {
+      state.config.clinicName = document.getElementById("cfgClinicName").value.trim() || DEFAULT_STATE.config.clinicName;
+      state.config.senior3Pct = Math.max(0, Math.min(100, parseFloat(document.getElementById("cfgSenior3Pct").value) || 0));
+      state.config.senior3Age = Math.max(1, parseInt(document.getElementById("cfgSenior3Age").value, 10) || 60);
+      state.config.senior4Pct = Math.max(0, Math.min(100, parseFloat(document.getElementById("cfgSenior4Pct").value) || 0));
+      state.config.expiryAlertDays = Math.max(1, parseInt(document.getElementById("cfgExpiryDays").value, 10) || 30);
+
+      persistState();
+      syncConfigInputs();
+      renderAll();
+      showToast("Configuración guardada.");
+    });
+
+    function renderAll() {
+      syncConfigInputs();
+      renderKpis();
+      populateItemSelects();
+      populateRestockSelect();
+      renderDraftLines();
+      renderInventoryTable();
+      renderPatientsTable();
+      renderHistoryTable();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
