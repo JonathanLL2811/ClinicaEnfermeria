@@ -466,41 +466,76 @@
     </div>
   </div>
 
-  <!-- MODAL COMPROBANTE / FACTURA / PRESUPUESTO + PDF -->
+  <!-- MODAL COMPROBANTE / FACTURA CON ESTRUCTURA DE HOJA CLÍNICA -->
   <div class="modal-backdrop" id="docModal" role="dialog" aria-modal="true" aria-labelledby="docModalTitle">
     <div class="modal-card">
-      <div class="doc-header">
-        <div>
-          <h2 id="docModalTitle" style="margin:0;">Comprobante Clínico</h2>
-          <div id="docClinicSub" class="small muted"></div>
+      <div class="invoice-sheet" id="invoiceSheetArea">
+        <div class="invoice-top">
+          <div class="invoice-emblem" id="invEmblemBox">SG</div>
+          <div class="invoice-title-center">
+            <h2 id="invHeaderTitle">Servicios de Enfermería “Genesis”</h2>
+            <div class="inv-addr" id="invAddressLine">Dirección: Residencial Plaza, Calle Principal, Bloque 41, a un Costado de Plaza Moderna, Local # 1.</div>
+            <div class="inv-mail" id="invEmailLine">Correo Electrónico: serviciosdeenfermeriaromega@gmail.com</div>
+            <div class="inv-phones" id="invPhonesLine">Teléfonos: (504) 3160-9997 y (504) 3346-1608</div>
+          </div>
         </div>
-        <div class="right">
-          <div id="docCode" style="font-weight:700;"></div>
-          <div id="docDate" class="small muted"></div>
-          <div id="docOperator" class="small muted"></div>
-        </div>
-      </div>
 
-      <div id="docPatientBox" style="background:var(--surface-alt); border:1px solid var(--border); border-radius:8px; padding:0.75rem; margin-bottom:1rem; font-size:0.86rem;"></div>
+        <div class="invoice-doc-heading" id="docModalTitle">Factura Por Insumos y Medicamentos</div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
+        <table class="inv-grid-table inv-meta-table">
+          <tbody>
             <tr>
-              <th>Concepto</th>
-              <th class="right">Cant.</th>
-              <th class="right">Precio (L.)</th>
-              <th class="right">Importe</th>
+              <td class="inv-meta-label">Nombre del Paciente</td>
+              <td class="inv-meta-val" id="invPatName">—</td>
+              <td class="inv-meta-label">Fecha</td>
+              <td class="inv-meta-val" id="invDateDay">—</td>
             </tr>
-          </thead>
-          <tbody id="docItemsBody"></tbody>
+            <tr>
+              <td class="inv-meta-label">Edad</td>
+              <td class="inv-meta-val" id="invPatAge">—</td>
+              <td class="inv-meta-label">Mes</td>
+              <td class="inv-meta-val" id="invDateMonth">—</td>
+            </tr>
+            <tr>
+              <td class="inv-meta-label">RTN</td>
+              <td class="inv-meta-val" id="invPatRtn"></td>
+              <td class="inv-meta-label">Año</td>
+              <td class="inv-meta-val" id="invDateYear">—</td>
+            </tr>
+          </tbody>
         </table>
+
+        <div class="table-wrap">
+          <table class="inv-grid-table">
+            <thead>
+              <tr>
+                <th style="width:42%;">Detalle de Servicios</th>
+                <th style="width:12%;">Cantidad</th>
+                <th style="width:16%;">Costo por Turno</th>
+                <th style="width:14%;">Descuento</th>
+                <th style="width:16%;">Precio Total</th>
+              </tr>
+            </thead>
+            <tbody id="docItemsBody"></tbody>
+          </table>
+        </div>
+
+        <div class="invoice-bottom">
+          <div class="inv-sign-box">
+            <div style="font-weight:700;" id="invCoordName">Lic. Milton Alexi Salinas</div>
+            <div id="invCoordRole">Coordinador de Servicios de Enfermería</div>
+            <div class="inv-sign-line"></div>
+            <div style="text-align:center; width:210px;">Firma del Cliente</div>
+            <div class="small muted" id="docNotesLine" style="margin-top:0.5rem;"></div>
+          </div>
+
+          <table class="inv-totals-table" id="docTotalsTable"></table>
+        </div>
+
+        <div class="inv-footer-slogan">La Factura es Beneficio de Todos, ¡Exíjala!</div>
       </div>
 
-      <div class="totals-box" id="docTotalsBox"></div>
-      <p id="docNotesLine" class="small muted" style="margin-top:0.85rem;"></p>
-
-      <div class="actions-row no-print" style="justify-content:flex-end; margin-top:1.1rem;">
+      <div class="actions-row no-print" style="justify-content:flex-end; margin-top:1.15rem;">
         <button type="button" class="btn btn-secondary" id="btnCloseDocModal">Cerrar</button>
         <button type="button" class="btn btn-secondary" id="btnPrintDoc">Imprimir</button>
         <button type="button" class="btn btn-primary" id="btnDownloadPdf">Descargar PDF</button>
@@ -513,22 +548,29 @@
   <script>
     const STORAGE_KEY = "clinica_genesis_v2";
 
+    const MONTHS_ES = [
+      "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+      "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+    ];
+
     const DEFAULT_STATE = {
       config: {
-        clinicName: "Servicios de enfermeria genesis",
+        clinicName: "Servicios de Enfermería “Genesis”",
         senior3Pct: 25,
         senior3Age: 60,
         senior4Pct: 35,
-        expiryAlertDays: 30
+        expiryAlertDays: 30,
+        taxRate: 0
       },
       patients: [
         {
           id: "PAC-001",
-          name: "Elena Matamoros",
-          age: 74,
+          name: "Belia Rosa Lagos",
+          age: 92,
           origin: "domicilio",
           phone: "99881122",
-          address: "Col. Las Hadas, casa #14"
+          address: "Col. Las Hadas, casa #14",
+          rtn: ""
         },
         {
           id: "PAC-002",
@@ -536,12 +578,23 @@
           age: 42,
           origin: "clinica",
           phone: "98773344",
-          address: "Barrio El Centro"
+          address: "Barrio El Centro",
+          rtn: ""
         }
       ],
       inventory: [
         {
           id: "INV-01",
+          name: "Furosemida 20mg, ampolla de 2 ml",
+          type: "insumo",
+          qty: 60,
+          minQty: 10,
+          expiry: daysFromNow(180),
+          cost: 18.0,
+          price: 28.0
+        },
+        {
+          id: "INV-02",
           name: "Sonda nasogástrica #16",
           type: "insumo",
           qty: 3,
@@ -549,16 +602,6 @@
           expiry: daysFromNow(18),
           cost: 95.0,
           price: 160.0
-        },
-        {
-          id: "INV-02",
-          name: "Caja de guantes (100 u)",
-          type: "insumo",
-          qty: 12,
-          minQty: 4,
-          expiry: daysFromNow(140),
-          cost: 130.0,
-          price: 210.0
         },
         {
           id: "INV-03",
@@ -572,6 +615,16 @@
         },
         {
           id: "SRV-01",
+          name: "Envio a Domicilio",
+          type: "consulta",
+          qty: 9999,
+          minQty: 0,
+          expiry: "",
+          cost: 0,
+          price: 150.0
+        },
+        {
+          id: "SRV-02",
           name: "Consulta médica general",
           type: "consulta",
           qty: 9999,
@@ -589,16 +642,6 @@
           expiry: "",
           cost: 120.0,
           price: 260.0
-        },
-        {
-          id: "LAB-02",
-          name: "Creatinina sérica (Lab)",
-          type: "laboratorio",
-          qty: 9999,
-          minQty: 0,
-          expiry: "",
-          cost: 80.0,
-          price: 180.0
         }
       ],
       transactions: []
@@ -617,6 +660,11 @@
     function fmtMoney(n) {
       const num = Number(n) || 0;
       return "L. " + num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtNum2(n) {
+      const num = Number(n) || 0;
+      return num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
     function escapeHtml(str) {
@@ -764,7 +812,7 @@
           showToast("Ya existe un paciente con ese ID.", "warn");
           return;
         }
-        const newPat = { id, name, age, origin, phone, address };
+        const newPat = { id, name, age, origin, phone, address, rtn: "" };
         state.patients.push(newPat);
         persistState();
         closePatientModal();
@@ -777,7 +825,8 @@
       } else {
         const idx = state.patients.findIndex((p) => p.id === patientModalContext.originalId);
         if (idx >= 0) {
-          state.patients[idx] = { id: patientModalContext.originalId, name, age, origin, phone, address };
+          const prevRtn = state.patients[idx].rtn || "";
+          state.patients[idx] = { id: patientModalContext.originalId, name, age, origin, phone, address, rtn: prevRtn };
           persistState();
           if (activePatient && activePatient.id === patientModalContext.originalId) {
             selectPatientForBilling(state.patients[idx]);
@@ -902,7 +951,6 @@
       openPatientModal({ mode: "create", prefillQuery: raw, assignToBilling: true });
     });
 
-    // Buscador rápido en memoria para insumos, consultas y exámenes
     document.getElementById("billingItemFilter").addEventListener("input", () => {
       populateBillingItemSelect();
     });
@@ -1120,14 +1168,16 @@
       const total = Math.max(0, subtotal - discountAmount);
 
       const labels = {
-        sale: "Venta / Factura",
-        quote: "Presupuesto / Cotización",
-        cai: "Guía Factura CAI (Impresa)"
+        sale: "Factura Por Insumos y Medicamentos",
+        quote: "Presupuesto / Cotización de Servicios",
+        cai: "Factura Por Insumos y Medicamentos"
       };
 
+      const now = new Date();
       const tx = {
         id: (docMode === "quote" ? "COT-" : "FAC-") + Date.now().toString().slice(-6),
-        date: new Date().toLocaleString("es-HN"),
+        createdAt: now.toISOString(),
+        date: now.toLocaleString("es-HN"),
         dateISO: todayISO(),
         type: docMode,
         typeLabel: labels[docMode],
@@ -1195,9 +1245,11 @@
       if (!Number.isNaN(cost) && cost >= 0) item.cost = cost;
       if (!Number.isNaN(price) && price >= 0) item.price = price;
 
+      const now = new Date();
       state.transactions.unshift({
         id: "ING-" + Date.now().toString().slice(-6),
-        date: new Date().toLocaleString("es-HN"),
+        createdAt: now.toISOString(),
+        date: now.toLocaleString("es-HN"),
         dateISO: todayISO(),
         type: "restock",
         typeLabel: "Ingreso de insumo",
@@ -1443,42 +1495,90 @@
 
     function openDocModal(tx) {
       currentModalTx = tx;
-      document.getElementById("docClinicSub").textContent = state.config.clinicName;
-      document.getElementById("docModalTitle").textContent = tx.typeLabel;
-      document.getElementById("docCode").textContent = `Folio: ${tx.id}`;
-      document.getElementById("docDate").textContent = `Fecha: ${tx.date}`;
-      document.getElementById("docOperator").textContent = `Registró: ${tx.operator}`;
+      const d = tx.createdAt ? new Date(tx.createdAt) : new Date();
+      const day = String(d.getDate());
+      const month = MONTHS_ES[d.getMonth()] || "";
+      const year = String(d.getFullYear());
 
-      if (tx.patient) {
-        document.getElementById("docPatientBox").innerHTML = `
-          <strong>Paciente:</strong> ${escapeHtml(tx.patient.name)} (ID: <code>${escapeHtml(tx.patient.id)}</code>)
-          · <strong>Modalidad:</strong> ${tx.patient.origin === "domicilio" ? "Domicilio" : "Clínica"}
-          ${tx.patient.age != null && tx.patient.age !== "" ? ` · <strong>Edad:</strong> ${escapeHtml(String(tx.patient.age))} años` : ""}
-          ${tx.patient.address ? `<br><strong>Dirección:</strong> ${escapeHtml(tx.patient.address)}` : ""}
-        `;
-      } else {
-        document.getElementById("docPatientBox").innerHTML = `<strong>Paciente:</strong> General / No especificado`;
-      }
+      const titleMap = {
+        sale: "Factura Por Insumos y Medicamentos",
+        quote: "Presupuesto / Cotización de Servicios",
+        cai: "Factura Por Insumos y Medicamentos"
+      };
 
-      document.getElementById("docItemsBody").innerHTML = tx.items
-        .map(
-          (it) => `
+      document.getElementById("invHeaderTitle").textContent = state.config.clinicName;
+      document.getElementById("docModalTitle").textContent = titleMap[tx.type] || tx.typeLabel;
+
+      const patName = tx.patient ? tx.patient.name : "Consumidor Final";
+      const patAge = tx.patient && tx.patient.age != null && tx.patient.age !== ""
+        ? `${tx.patient.age} años`
+        : "";
+      const patRtn = tx.patient && tx.patient.rtn ? tx.patient.rtn : "";
+
+      document.getElementById("invPatName").textContent = patName;
+      document.getElementById("invPatAge").textContent = patAge;
+      document.getElementById("invPatRtn").textContent = patRtn;
+      document.getElementById("invDateDay").textContent = day;
+      document.getElementById("invDateMonth").textContent = month;
+      document.getElementById("invDateYear").textContent = year;
+
+      const lineDiscPct = Number(tx.discountPct) || 0;
+      const minRows = 10;
+      const rows = tx.items.map((it) => {
+        const gross = (Number(it.qty) || 0) * (Number(it.unitPrice) || 0);
+        const rowDisc = gross * (lineDiscPct / 100);
+        const net = Math.max(0, gross - rowDisc);
+        return `
           <tr>
             <td>${escapeHtml(it.name)}</td>
-            <td class="right">${it.qty}</td>
-            <td class="right">${fmtMoney(it.unitPrice)}</td>
-            <td class="right">${fmtMoney(it.qty * it.unitPrice)}</td>
-          </tr>`
-        )
-        .join("");
+            <td style="text-align:center;">${it.qty}</td>
+            <td style="text-align:center;">${fmtNum2(it.unitPrice)}</td>
+            <td style="text-align:center;">${fmtNum2(rowDisc)}</td>
+            <td style="text-align:center;">${fmtNum2(net)}</td>
+          </tr>`;
+      });
 
-      document.getElementById("docTotalsBox").innerHTML = `
-        <div class="totals-line"><span>Subtotal:</span><strong>${fmtMoney(tx.subtotal)}</strong></div>
-        <div class="totals-line"><span>Descuento (${tx.discountPct}%):</span><strong>-${fmtMoney(tx.discountAmount)}</strong></div>
-        <div class="totals-line grand"><span>Total:</span><span>${fmtMoney(tx.total)}</span></div>
+      while (rows.length < minRows) {
+        rows.push(`
+          <tr>
+            <td>&nbsp;</td>
+            <td></td>
+            <td></td>
+            <td style="text-align:center;">0.00</td>
+            <td></td>
+          </tr>`);
+      }
+
+      document.getElementById("docItemsBody").innerHTML = rows.join("");
+
+      const taxRate = Number(state.config.taxRate) || 0;
+      const taxAmount = Math.max(0, (Number(tx.subtotal) || 0) - (Number(tx.discountAmount) || 0)) * (taxRate / 100);
+      const grandTotal = (Number(tx.total) || 0) + taxAmount;
+
+      document.getElementById("docTotalsTable").innerHTML = `
+        <tbody>
+          <tr>
+            <td class="lbl">Descuento Lps.</td>
+            <td class="val">${fmtNum2(tx.discountAmount)}</td>
+          </tr>
+          <tr>
+            <td class="lbl">Sub Total Lps.</td>
+            <td class="val">${fmtNum2(tx.subtotal)}</td>
+          </tr>
+          <tr>
+            <td class="lbl">ISV ${taxRate}% Lps.</td>
+            <td class="val">${fmtNum2(taxAmount)}</td>
+          </tr>
+          <tr class="grand-row">
+            <td class="lbl">Total a pagar Lps.</td>
+            <td class="val">${fmtNum2(grandTotal)}</td>
+          </tr>
+        </tbody>
       `;
 
-      document.getElementById("docNotesLine").textContent = tx.notes ? `Nota: ${tx.notes}` : "";
+      document.getElementById("docNotesLine").textContent = tx.notes
+        ? `Nota: ${tx.notes} · Atendió: ${tx.operator}`
+        : `Atendió: ${tx.operator}`;
       document.getElementById("docModal").classList.add("open");
     }
 
@@ -1501,70 +1601,130 @@
 
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ unit: "pt", format: "letter" });
-      let y = 48;
+      const d = currentModalTx.createdAt ? new Date(currentModalTx.createdAt) : new Date();
+      const day = String(d.getDate());
+      const month = MONTHS_ES[d.getMonth()] || "";
+      const year = String(d.getFullYear());
 
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(15);
-      doc.text(sanitizePdfText(state.config.clinicName), 40, y);
+      doc.setFontSize(16);
+      doc.text(sanitizePdfText(state.config.clinicName), 306, 48, { align: "center" });
 
       doc.setFont("helvetica", "normal");
-      doc.setFontSize(10);
-      y += 18;
-      doc.text(sanitizePdfText(`${currentModalTx.typeLabel} | Folio: ${currentModalTx.id}`), 40, y);
-      y += 14;
-      doc.text(sanitizePdfText(`Fecha: ${currentModalTx.date} | Registro: ${currentModalTx.operator}`), 40, y);
+      doc.setFontSize(8.5);
+      doc.text("Direccion: Residencial Plaza, Calle Principal, Bloque 41, a un Costado de Plaza Moderna, Local # 1.", 306, 62, { align: "center" });
+      doc.text("Correo Electronico: serviciosdeenfermeriaromega@gmail.com", 306, 74, { align: "center" });
 
-      y += 22;
       doc.setFont("helvetica", "bold");
-      doc.text("Paciente:", 40, y);
-      doc.setFont("helvetica", "normal");
-      const patText = currentModalTx.patient
-        ? `${currentModalTx.patient.name} (${currentModalTx.patient.id}) - ${currentModalTx.patient.origin}`
-        : "General / No especificado";
-      doc.text(sanitizePdfText(patText), 95, y);
+      doc.setFontSize(10.5);
+      doc.text("Telefonos: (504) 3160-9997 y (504) 3346-1608", 306, 90, { align: "center" });
 
-      if (currentModalTx.patient?.address) {
-        y += 14;
-        doc.text(sanitizePdfText(`Direccion: ${currentModalTx.patient.address}`), 40, y);
-      }
-
-      y += 24;
-      doc.setFont("helvetica", "bold");
-      doc.text("Concepto", 40, y);
-      doc.text("Cant.", 345, y, { align: "right" });
-      doc.text("Precio", 435, y, { align: "right" });
-      doc.text("Importe", 550, y, { align: "right" });
-
-      y += 8;
-      doc.line(40, y, 550, y);
-      y += 16;
-      doc.setFont("helvetica", "normal");
-
-      for (const it of currentModalTx.items) {
-        doc.text(sanitizePdfText(it.name), 40, y);
-        doc.text(String(it.qty), 345, y, { align: "right" });
-        doc.text(sanitizePdfText(fmtMoney(it.unitPrice)), 435, y, { align: "right" });
-        doc.text(sanitizePdfText(fmtMoney(it.qty * it.unitPrice)), 550, y, { align: "right" });
-        y += 18;
-      }
-
-      y += 10;
-      doc.line(330, y, 550, y);
-      y += 18;
-      doc.text(`Subtotal: ${sanitizePdfText(fmtMoney(currentModalTx.subtotal))}`, 550, y, { align: "right" });
-      y += 16;
-      doc.text(`Descuento (${currentModalTx.discountPct}%): -${sanitizePdfText(fmtMoney(currentModalTx.discountAmount))}`, 550, y, { align: "right" });
-      y += 20;
-      doc.setFont("helvetica", "bold");
       doc.setFontSize(12);
-      doc.text(`TOTAL: ${sanitizePdfText(fmtMoney(currentModalTx.total))}`, 550, y, { align: "right" });
+      doc.text(sanitizePdfText(document.getElementById("docModalTitle").textContent), 306, 115, { align: "center" });
 
-      if (currentModalTx.notes) {
-        y += 26;
+      const metaY = 132;
+      const rowH = 18;
+      doc.setFontSize(9);
+      const patName = currentModalTx.patient ? currentModalTx.patient.name : "Consumidor Final";
+      const patAge = currentModalTx.patient?.age != null && currentModalTx.patient?.age !== "" ? `${currentModalTx.patient.age} anos` : "";
+      const patRtn = currentModalTx.patient?.rtn || "";
+
+      const metaRows = [
+        ["Nombre del Paciente", patName, "Fecha", day],
+        ["Edad", patAge, "Mes", month],
+        ["RTN", patRtn, "Ano", year]
+      ];
+
+      metaRows.forEach((r, idx) => {
+        const y0 = metaY + idx * rowH;
+        doc.rect(40, y0, 115, rowH);
+        doc.rect(155, y0, 195, rowH);
+        doc.rect(350, y0, 85, rowH);
+        doc.rect(435, y0, 137, rowH);
+
+        doc.setFont("helvetica", "bold");
+        doc.text(r[0], 45, y0 + 12);
+        doc.text(r[2], 355, y0 + 12);
+
         doc.setFont("helvetica", "normal");
-        doc.setFontSize(10);
-        doc.text(sanitizePdfText(`Nota: ${currentModalTx.notes}`), 40, y);
+        doc.text(sanitizePdfText(r[1]), 252, y0 + 12, { align: "center" });
+        doc.text(sanitizePdfText(r[3]), 503, y0 + 12, { align: "center" });
+      });
+
+      let y = 202;
+      const cols = [
+        { label: "Detalle de Servicios", x: 40, w: 222 },
+        { label: "Cantidad", x: 262, w: 65 },
+        { label: "Costo por Turno", x: 327, w: 90 },
+        { label: "Descuento", x: 417, w: 75 },
+        { label: "Precio Total", x: 492, w: 80 }
+      ];
+
+      doc.setFillColor(203, 213, 225);
+      cols.forEach((c) => {
+        doc.rect(c.x, y, c.w, 20, "FD");
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.5);
+        doc.text(c.label, c.x + c.w / 2, y + 13, { align: "center" });
+      });
+
+      y += 20;
+      const discPct = Number(currentModalTx.discountPct) || 0;
+      const totalLines = Math.max(10, currentModalTx.items.length);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+
+      for (let i = 0; i < totalLines; i++) {
+        const it = currentModalTx.items[i];
+        cols.forEach((c) => doc.rect(c.x, y, c.w, 17));
+        if (it) {
+          const gross = (Number(it.qty) || 0) * (Number(it.unitPrice) || 0);
+          const rowDisc = gross * (discPct / 100);
+          const net = Math.max(0, gross - rowDisc);
+          doc.text(sanitizePdfText(it.name), 45, y + 12);
+          doc.text(String(it.qty), 262 + 32.5, y + 12, { align: "center" });
+          doc.text(fmtNum2(it.unitPrice), 327 + 45, y + 12, { align: "center" });
+          doc.text(fmtNum2(rowDisc), 417 + 37.5, y + 12, { align: "center" });
+          doc.text(fmtNum2(net), 492 + 40, y + 12, { align: "center" });
+        } else {
+          doc.text("0.00", 417 + 37.5, y + 12, { align: "center" });
+        }
+        y += 17;
       }
+
+      y += 18;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9);
+      doc.text("Lic. Milton Alexi Salinas", 40, y);
+      doc.setFont("helvetica", "normal");
+      doc.text("Coordinador de Servicios de Enfermeria", 40, y + 13);
+
+      doc.line(40, y + 48, 220, y + 48);
+      doc.text("Firma del Cliente", 130, y + 60, { align: "center" });
+
+      const taxRate = Number(state.config.taxRate) || 0;
+      const taxAmount = Math.max(0, (Number(currentModalTx.subtotal) || 0) - (Number(currentModalTx.discountAmount) || 0)) * (taxRate / 100);
+      const grandTotal = (Number(currentModalTx.total) || 0) + taxAmount;
+
+      const sumRows = [
+        ["Descuento Lps.", fmtNum2(currentModalTx.discountAmount)],
+        ["Sub Total Lps.", fmtNum2(currentModalTx.subtotal)],
+        [`ISV ${taxRate}% Lps.`, fmtNum2(taxAmount)],
+        ["Total a pagar Lps.", fmtNum2(grandTotal)]
+      ];
+
+      sumRows.forEach((sr, idx) => {
+        const sy = y - 8 + idx * 17;
+        doc.rect(362, sy, 120, 17);
+        doc.rect(482, sy, 90, 17);
+        doc.setFont("helvetica", "bold");
+        doc.text(sr[0], 367, sy + 12);
+        doc.text(sr[1], 567, sy + 12, { align: "right" });
+      });
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.text("La Factura es Beneficio de Todos, ¡Exijala!", 306, y + 92, { align: "center" });
 
       doc.save(`${currentModalTx.id}.pdf`);
       showToast(`Archivo ${currentModalTx.id}.pdf descargado.`);
