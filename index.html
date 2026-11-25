@@ -130,9 +130,10 @@
           <div class="card">
             <div class="card-header">
               <h3 id="billingItemsHeading">2. Insumos, consultas o exámenes (descuenta inventario)</h3>
-              <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
-                <select id="billingItemSelect" style="width:auto; min-width:250px;"></select>
-                <input type="number" id="billingItemQty" min="1" value="1" style="width:76px;" aria-label="Cantidad" />
+              <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
+                <input type="search" id="billingItemFilter" placeholder="Filtrar insumo, consulta o lab..." style="width:195px;" aria-label="Filtrar producto o servicio" />
+                <select id="billingItemSelect" style="width:auto; min-width:230px;"></select>
+                <input type="number" id="billingItemQty" min="1" value="1" style="width:72px;" aria-label="Cantidad" />
                 <button type="button" class="btn btn-primary" id="btnAddBillingLine">+ Agregar</button>
               </div>
             </div>
@@ -626,6 +627,13 @@
         .replace(/"/g, "&quot;");
     }
 
+    function normalizeText(str) {
+      return String(str ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+    }
+
     let state = loadState();
     let docMode = "sale";
     let activePatient = null;
@@ -894,6 +902,49 @@
       openPatientModal({ mode: "create", prefillQuery: raw, assignToBilling: true });
     });
 
+    // Buscador rápido en memoria para insumos, consultas y exámenes
+    document.getElementById("billingItemFilter").addEventListener("input", () => {
+      populateBillingItemSelect();
+    });
+
+    document.getElementById("billingItemFilter").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        document.getElementById("btnAddBillingLine").click();
+      }
+    });
+
+    function populateBillingItemSelect() {
+      const bSel = document.getElementById("billingItemSelect");
+      const filterNorm = normalizeText(document.getElementById("billingItemFilter").value);
+      const prevB = bSel.value;
+
+      const matches = state.inventory.filter((it) => {
+        if (!filterNorm) return true;
+        return (
+          normalizeText(it.name).includes(filterNorm) ||
+          normalizeText(it.type).includes(filterNorm) ||
+          normalizeText(it.id).includes(filterNorm)
+        );
+      });
+
+      if (matches.length === 0) {
+        bSel.innerHTML = `<option value="">Sin coincidencias para ese filtro</option>`;
+        return;
+      }
+
+      bSel.innerHTML = matches
+        .map((it) => {
+          const st = it.type === "insumo" ? ` [Stock: ${it.qty}]` : "";
+          return `<option value="${escapeHtml(it.id)}">${escapeHtml(it.name)}${st} — ${fmtMoney(it.price)}</option>`;
+        })
+        .join("");
+
+      if (prevB && matches.some((i) => i.id === prevB)) {
+        bSel.value = prevB;
+      }
+    }
+
     document.getElementById("btnAddBillingLine").addEventListener("click", () => {
       const itemId = document.getElementById("billingItemSelect").value;
       const qty = parseInt(document.getElementById("billingItemQty").value, 10);
@@ -1029,9 +1080,11 @@
       draftLines = [];
       activePatient = null;
       document.getElementById("billingPatientSearch").value = "";
+      document.getElementById("billingItemFilter").value = "";
       document.getElementById("billingNotes").value = "";
       document.getElementById("discountRuleSelect").value = "none";
       selectPatientForBilling(null);
+      populateBillingItemSelect();
       renderBillingLines();
     }
 
@@ -1098,15 +1151,7 @@
     });
 
     function populateCatalogSelects() {
-      const bSel = document.getElementById("billingItemSelect");
-      const prevB = bSel.value;
-      bSel.innerHTML = state.inventory
-        .map((it) => {
-          const st = it.type === "insumo" ? ` [Stock: ${it.qty}]` : "";
-          return `<option value="${escapeHtml(it.id)}">${escapeHtml(it.name)}${st} — ${fmtMoney(it.price)}</option>`;
-        })
-        .join("");
-      if (prevB && state.inventory.some((i) => i.id === prevB)) bSel.value = prevB;
+      populateBillingItemSelect();
 
       const rSel = document.getElementById("restockItemSelect");
       const prevR = rSel.value;
