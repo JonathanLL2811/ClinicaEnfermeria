@@ -2146,7 +2146,7 @@
       if (currentModalTx.notes) {
         doc.setFont("helvetica", "bold");
         doc.setFontSize(8.5);
-        doc.text(sanitizePdfText(`Nota / Pago: ${currentModalTx.notes}`), 40, y + 76);
+        doc.text(sanitizePdfText(`Nota: ${currentModalTx.notes}`), 40, y + 76);
       }
 
       const taxRate = Number(state.config.taxRate) || 0;
