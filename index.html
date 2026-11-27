@@ -531,7 +531,7 @@
     <div class="modal-card">
       <div class="invoice-sheet" id="invoiceSheetArea">
         <div class="invoice-top">
-          <div class="invoice-emblem" id="invEmblemBox">SG</div>
+          <div class="invoice-emblem" id="invEmblemBox"><img src="1000452890.jpg" alt="Logo" style="width:100%;height:100%;object-fit:contain;"></div>
           <div class="invoice-title-center">
             <h2 id="invHeaderTitle">Servicios de Enfermería “Genesis”</h2>
             <div class="inv-addr" id="invAddressLine">Dirección: Residencial Plaza, Calle Principal, Bloque 41, a un Costado de Plaza Moderna, Local # 1.</div>
@@ -1973,10 +1973,55 @@
     document.getElementById("btnPrintDoc").addEventListener("click", () => window.print());
 
     function sanitizePdfText(str) {
-      return String(str ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      return String(str ?? "")
+        .replace(/ñ/g, "__enie_min__")
+        .replace(/Ñ/g, "__enie_may__")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/__enie_min__/g, "ñ")
+        .replace(/__enie_may__/g, "Ñ");
     }
 
-    document.getElementById("btnDownloadPdf").addEventListener("click", () => {
+  async function loadImageDataUrl(src) {
+      if (!src) return null;
+      const fmt = /\.(jpe?g)(\?|$)/i.test(src) ? "JPEG" : "PNG";
+
+      try {
+        const res = await fetch(src, { cache: "no-store" });
+        if (res.ok) {
+          const blob = await res.blob();
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
+          if (typeof dataUrl === "string" && dataUrl.startsWith("data:image/")) {
+            return { dataUrl, format: fmt };
+          }
+        }
+      } catch {
+        // Si falla fetch (por ejemplo en file://), intentamos respaldo con el <img> de pantalla
+      }
+
+      const domImg = document.querySelector("#invEmblemBox img, .logo-slot img");
+      if (domImg && domImg.complete && domImg.naturalWidth > 0) {
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = domImg.naturalWidth;
+          canvas.height = domImg.naturalHeight;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(domImg, 0, 0);
+          return { dataUrl: canvas.toDataURL("image/jpeg", 0.92), format: "JPEG" };
+        } catch {
+          return null;
+        }
+      }
+
+      return null;
+    }
+
+    document.getElementById("btnDownloadPdf").addEventListener("click", async () => {
       if (!currentModalTx) return;
       if (!window.jspdf || !window.jspdf.jsPDF) {
         window.print();
@@ -1989,6 +2034,13 @@
       const day = String(d.getDate());
       const month = MONTHS_ES[d.getMonth()] || "";
       const year = String(d.getFullYear());
+
+     const logoImg = document.querySelector("#invEmblemBox img, .logo-slot img");
+      const logoSrc = logoImg ? logoImg.getAttribute("src") : "1000452890.jpg";
+      const loadedLogo = await loadImageDataUrl(logoSrc);
+      if (loadedLogo) {
+        doc.addImage(loadedLogo.dataUrl, loadedLogo.format, 40, 30, 56, 56);
+      }
 
       doc.setLineWidth(0.6);
       doc.setDrawColor(51, 65, 85);
@@ -2014,13 +2066,13 @@
       const rowH = 18;
       doc.setFontSize(9);
       const patName = currentModalTx.patient ? currentModalTx.patient.name : "Consumidor Final";
-      const patAge = currentModalTx.patient?.age != null && currentModalTx.patient?.age !== "" ? `${currentModalTx.patient.age} anos` : "";
+      const patAge = currentModalTx.patient?.age != null && currentModalTx.patient?.age !== "" ? `${currentModalTx.patient.age} años` : "";
       const patRtn = currentModalTx.patient?.rtn || "";
 
       const metaRows = [
         ["Nombre del Paciente", patName, "Fecha", day],
         ["Edad", patAge, "Mes", month],
-        ["RTN", patRtn, "Ano", year]
+        ["RTN", patRtn, "Año", year]
       ];
 
       metaRows.forEach((r, idx) => {
@@ -2031,8 +2083,8 @@
         doc.rect(435, y0, 137, rowH);
 
         doc.setFont("helvetica", "bold");
-        doc.text(r[0], 45, y0 + 12);
-        doc.text(r[2], 355, y0 + 12);
+        doc.text(sanitizePdfText(r[0]), 45, y0 + 12);
+        doc.text(sanitizePdfText(r[2]), 355, y0 + 12);
 
         doc.setFont("helvetica", "normal");
         doc.text(sanitizePdfText(r[1]), 252, y0 + 12, { align: "center" });
