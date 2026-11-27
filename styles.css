@@ -65,6 +65,9 @@ body {
   margin-bottom: 1rem;
 }
 
+/* RUTA DEL LOGO (MENÚ LATERAL):
+   Sube tu imagen (ej. logo.png) a la misma carpeta del proyecto y reemplaza el contenido de #sidebarLogoSlot
+   por: <img src="./logo.png" alt="Logo Clínica" class="brand-logo-img" /> */
 .logo-slot {
   width: 42px;
   height: 42px;
@@ -78,6 +81,14 @@ body {
   color: #fff;
   flex-shrink: 0;
   letter-spacing: 0.03em;
+  overflow: hidden;
+}
+
+.brand-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .sidebar-brand h1 {
@@ -605,6 +616,9 @@ tbody tr:hover {
   margin-bottom: 0.65rem;
 }
 
+/* RUTA DEL LOGO (HOJA DE FACTURA):
+   Sube tu imagen (ej. logo.png) a la misma carpeta del proyecto y reemplaza el contenido de #invEmblemBox
+   por: <img src="./logo.png" alt="Logo Clínica" class="brand-logo-img" /> */
 .invoice-emblem {
   width: 72px;
   height: 72px;
@@ -617,6 +631,7 @@ tbody tr:hover {
   font-size: 1.15rem;
   color: #0f172a;
   background: #f8fafc;
+  overflow: hidden;
 }
 
 .invoice-title-center {
@@ -663,11 +678,13 @@ tbody tr:hover {
 .inv-grid-table td {
   border: 1px solid #334155;
   padding: 0.34rem 0.5rem;
-  color: #000;
+  color: #0f172a;
 }
 
+/* Gris claro limpio para evitar efecto oscuro/negro */
 .inv-grid-table th {
-  background: #cbd5e1;
+  background: #e2e8f0;
+  color: #0f172a;
   font-weight: 700;
   text-align: center;
   text-transform: none;
@@ -709,6 +726,13 @@ tbody tr:hover {
   margin-bottom: 0.25rem;
 }
 
+.inv-note-print {
+  margin-top: 0.55rem;
+  font-size: 0.8rem;
+  color: #111827;
+  font-weight: 600;
+}
+
 .inv-totals-table {
   width: 100%;
   border-collapse: collapse;
@@ -718,7 +742,7 @@ tbody tr:hover {
 .inv-totals-table td {
   border: 1px solid #334155;
   padding: 0.32rem 0.5rem;
-  color: #000;
+  color: #0f172a;
 }
 
 .inv-totals-table td.lbl {
@@ -815,16 +839,20 @@ tbody tr:hover {
   }
 }
 
-/* Print */
 @media print {
   @page {
     size: letter portrait;
-    margin: 0.5in;
+    margin: 0.45in;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   body {
-    background: #fff !important;
-    color: #000 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
   }
 
   .sidebar,
@@ -838,12 +866,17 @@ tbody tr:hover {
   .modal-backdrop {
     position: static !important;
     display: block !important;
-    background: #fff !important;
+    background: #ffffff !important;
     backdrop-filter: none !important;
     padding: 0 !important;
   }
 
-  .modal-card {
+  .modal-card,
+  .invoice-sheet,
+  .invoice-title-center,
+  .inv-sign-box {
+    background: #ffffff !important;
+    color: #000000 !important;
     box-shadow: none !important;
     border: none !important;
     border-radius: 0 !important;
@@ -854,12 +887,27 @@ tbody tr:hover {
     overflow: visible !important;
   }
 
-  .inv-totals-table tr.grand-row td {
-    background: #f1f5f9 !important;
+  .invoice-emblem {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border-color: #000000 !important;
   }
 
   .inv-grid-table th {
-    background: #cbd5e1 !important;
-    color: #000 !important;
+    background: #f1f5f9 !important;
+    color: #000000 !important;
+    border-color: #000000 !important;
+  }
+
+  .inv-grid-table td,
+  .inv-meta-label,
+  .inv-meta-val,
+  .inv-totals-table td,
+  .inv-totals-table tr.grand-row td,
+  .inv-note-print,
+  .inv-footer-slogan {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border-color: #000000 !important;
   }
 }

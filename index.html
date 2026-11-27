@@ -13,7 +13,7 @@
     <!-- MENÚ LATERAL POR PANELES -->
     <aside class="sidebar">
       <div class="sidebar-brand">
-        <div class="logo-slot" title="Espacio para logo de la clínica">SG</div>
+        <div class="logo-slot" title="Espacio para logo de la clínica"><img src="1000452890.jpg" alt="Logo" style="width:100%;height:100%;object-fit:contain;"></div>
         <div>
           <h1 id="sidebarClinicName">Servicios de Enfermería “Genesis”</h1>
           <span>Gestión Clínica &amp; Domicilio</span>
@@ -246,6 +246,7 @@
                   <select id="newInvType">
                     <option value="insumo">Insumo / Medicamento</option>
                     <option value="consulta">Consulta médica</option>
+                    <option value="enfermeria">Servicio de enfermería</option>
                     <option value="laboratorio">Examen / Laboratorio</option>
                   </select>
                 </div>
@@ -285,6 +286,7 @@
                   <option value="all">Todas las categorías</option>
                   <option value="insumo">Solo insumos</option>
                   <option value="consulta">Solo consultas</option>
+                  <option value="enfermeria">Solo enfermería</option>
                   <option value="laboratorio">Solo laboratorio</option>
                   <option value="alerts">Solo con alertas activas</option>
                 </select>
@@ -490,6 +492,7 @@
             <select id="editInvType">
               <option value="insumo">Insumo / Medicamento</option>
               <option value="consulta">Consulta médica</option>
+              <option value="enfermeria">Servicio de enfermería</option>
               <option value="laboratorio">Examen / Laboratorio</option>
             </select>
           </div>
@@ -717,6 +720,16 @@
           price: 350.0
         },
         {
+          id: "SRV-03",
+          name: "Servicio de enfermeria domicilio",
+          type: "enfermeria",
+          qty: 9999,
+          minQty: 0,
+          expiry: "",
+          cost: 0,
+          price: 300.0
+        },
+        {
           id: "LAB-01",
           name: "Hemograma completo (Lab)",
           type: "laboratorio",
@@ -796,6 +809,22 @@
           }
           for (const it of DEFAULT_STATE.inventory) {
             await setDoc(doc(db, "inventory", it.id), { ...it, updatedAt: new Date().toISOString() });
+          }
+        } else {
+          const srvDomRef = doc(db, "inventory", "SRV-03");
+          const srvDomSnap = await getDoc(srvDomRef);
+          if (!srvDomSnap.exists()) {
+            await setDoc(srvDomRef, {
+              id: "SRV-03",
+              name: "Servicio de enfermeria domicilio",
+              type: "enfermeria",
+              qty: 9999,
+              minQty: 0,
+              expiry: "",
+              cost: 0,
+              price: 300.0,
+              updatedAt: new Date().toISOString()
+            });
           }
         }
 
@@ -1490,15 +1519,23 @@
       btn.disabled = true;
 
       try {
-        const prefix = type === "insumo" ? "INV" : type === "consulta" ? "SRV" : "LAB";
+        const prefix =
+          type === "insumo"
+            ? "INV"
+            : type === "consulta"
+              ? "SRV"
+              : type === "enfermeria"
+                ? "ENF"
+                : "LAB";
         const newId = `${prefix}-${Date.now().toString().slice(-5)}`;
+        const isService = type !== "insumo";
         const newItem = {
           id: newId,
           name,
           type,
-          qty: type === "insumo" ? qty : 9999,
-          minQty: type === "insumo" ? minQty : 0,
-          expiry: type === "insumo" ? expiry : "",
+          qty: isService ? 9999 : qty,
+          minQty: isService ? 0 : minQty,
+          expiry: isService ? "" : expiry,
           cost,
           price,
           createdAt: new Date().toISOString()
@@ -1570,12 +1607,13 @@
       btn.disabled = true;
 
       try {
+        const isService = type !== "insumo";
         await updateDoc(doc(db, "inventory", id), {
           name,
           type,
-          qty: type === "insumo" ? qty : 9999,
-          minQty: type === "insumo" ? minQty : 0,
-          expiry: type === "insumo" ? expiry : "",
+          qty: isService ? 9999 : qty,
+          minQty: isService ? 0 : minQty,
+          expiry: isService ? "" : expiry,
           cost,
           price,
           updatedAt: new Date().toISOString()
@@ -1952,6 +1990,10 @@
       const month = MONTHS_ES[d.getMonth()] || "";
       const year = String(d.getFullYear());
 
+      doc.setLineWidth(0.6);
+      doc.setDrawColor(51, 65, 85);
+      doc.setTextColor(15, 23, 42);
+
       doc.setFont("helvetica", "bold");
       doc.setFontSize(16);
       doc.text(sanitizePdfText(state.config.clinicName), 306, 48, { align: "center" });
@@ -2006,11 +2048,11 @@
         { label: "Precio Total", x: 492, w: 80 }
       ];
 
-      doc.setFillColor(203, 213, 225);
       cols.forEach((c) => {
-        doc.rect(c.x, y, c.w, 20, "FD");
+        doc.rect(c.x, y, c.w, 20);
         doc.setFont("helvetica", "bold");
         doc.setFontSize(8.5);
+        doc.setTextColor(15, 23, 42);
         doc.text(c.label, c.x + c.w / 2, y + 13, { align: "center" });
       });
 
@@ -2019,6 +2061,7 @@
       const totalLines = Math.max(10, currentModalTx.items.length);
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8.5);
+      doc.setTextColor(0, 0, 0);
 
       for (let i = 0; i < totalLines; i++) {
         const it = currentModalTx.items[i];
@@ -2048,6 +2091,12 @@
       doc.line(40, y + 48, 220, y + 48);
       doc.text("Firma del Cliente", 130, y + 60, { align: "center" });
 
+      if (currentModalTx.notes) {
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.5);
+        doc.text(sanitizePdfText(`Nota / Pago: ${currentModalTx.notes}`), 40, y + 76);
+      }
+
       const taxRate = Number(state.config.taxRate) || 0;
       const taxAmount = Math.max(0, (Number(currentModalTx.subtotal) || 0) - (Number(currentModalTx.discountAmount) || 0)) * (taxRate / 100);
       const grandTotal = (Number(currentModalTx.total) || 0) + taxAmount;
@@ -2070,7 +2119,7 @@
 
       doc.setFont("helvetica", "normal");
       doc.setFontSize(9);
-      doc.text("La Factura es Beneficio de Todos, ¡Exijala!", 306, y + 92, { align: "center" });
+      doc.text("La Factura es Beneficio de Todos, ¡Exijala!", 306, y + 98, { align: "center" });
 
       doc.save(`${currentModalTx.id}.pdf`);
       showToast(`Archivo ${currentModalTx.id}.pdf descargado.`);
