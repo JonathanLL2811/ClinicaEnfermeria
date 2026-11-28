@@ -162,6 +162,7 @@
                   <option value="none">Sin descuento</option>
                   <option value="senior3">Tercera edad</option>
                   <option value="senior4">Cuarta edad / Especial</option>
+                  <option value="disability">Discapacitados</option>
                 </select>
               </div>
               <div class="field">
@@ -412,6 +413,10 @@
                 <input type="number" id="cfgSenior4Pct" min="0" max="100" />
               </div>
               <div class="field">
+                <label for="cfgDisabilityPct">Descuento Discapacitados (%)</label>
+                <input type="number" id="cfgDisabilityPct" min="0" max="100" />
+              </div>
+              <div class="field">
                 <label for="cfgExpiryDays">Alerta vencimiento próximo (días)</label>
                 <input type="number" id="cfgExpiryDays" min="1" max="180" />
               </div>
@@ -531,7 +536,7 @@
     <div class="modal-card">
       <div class="invoice-sheet" id="invoiceSheetArea">
         <div class="invoice-top">
-          <div class="invoice-emblem" id="invEmblemBox"><img src="1000452890.jpg" alt="Logo" style="width:100%;height:100%;object-fit:contain;"></div>
+          <div class="invoice-emblem" id="invEmblemBox">SG</div>
           <div class="invoice-title-center">
             <h2 id="invHeaderTitle">Servicios de Enfermería “Genesis”</h2>
             <div class="inv-addr" id="invAddressLine">Dirección: Residencial Plaza, Calle Principal, Bloque 41, a un Costado de Plaza Moderna, Local # 1.</div>
@@ -571,7 +576,7 @@
               <tr>
                 <th style="width:42%;">Detalle de Servicios</th>
                 <th style="width:12%;">Cantidad</th>
-                <th style="width:16%;">Costo / Unidad</th>
+                <th style="width:16%;">Costo por Turno</th>
                 <th style="width:14%;">Descuento</th>
                 <th style="width:16%;">Precio Total</th>
               </tr>
@@ -645,6 +650,7 @@
         senior3Pct: 25,
         senior3Age: 60,
         senior4Pct: 35,
+        disabilityPct: 25,
         expiryAlertDays: 30,
         taxRate: 0
       },
@@ -1288,6 +1294,7 @@
       const r = document.getElementById("discountRuleSelect").value;
       if (r === "senior3") return Number(state.config.senior3Pct) || 0;
       if (r === "senior4") return Number(state.config.senior4Pct) || 0;
+      if (r === "disability") return Number(state.config.disabilityPct ?? 25) || 0;
       return 0;
     }
 
@@ -1973,55 +1980,10 @@
     document.getElementById("btnPrintDoc").addEventListener("click", () => window.print());
 
     function sanitizePdfText(str) {
-      return String(str ?? "")
-        .replace(/ñ/g, "__enie_min__")
-        .replace(/Ñ/g, "__enie_may__")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/__enie_min__/g, "ñ")
-        .replace(/__enie_may__/g, "Ñ");
+      return String(str ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     }
 
-  async function loadImageDataUrl(src) {
-      if (!src) return null;
-      const fmt = /\.(jpe?g)(\?|$)/i.test(src) ? "JPEG" : "PNG";
-
-      try {
-        const res = await fetch(src, { cache: "no-store" });
-        if (res.ok) {
-          const blob = await res.blob();
-          const dataUrl = await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result);
-            reader.onerror = reject;
-            reader.readAsDataURL(blob);
-          });
-          if (typeof dataUrl === "string" && dataUrl.startsWith("data:image/")) {
-            return { dataUrl, format: fmt };
-          }
-        }
-      } catch {
-        // Si falla fetch (por ejemplo en file://), intentamos respaldo con el <img> de pantalla
-      }
-
-      const domImg = document.querySelector("#invEmblemBox img, .logo-slot img");
-      if (domImg && domImg.complete && domImg.naturalWidth > 0) {
-        try {
-          const canvas = document.createElement("canvas");
-          canvas.width = domImg.naturalWidth;
-          canvas.height = domImg.naturalHeight;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(domImg, 0, 0);
-          return { dataUrl: canvas.toDataURL("image/jpeg", 0.92), format: "JPEG" };
-        } catch {
-          return null;
-        }
-      }
-
-      return null;
-    }
-
-    document.getElementById("btnDownloadPdf").addEventListener("click", async () => {
+    document.getElementById("btnDownloadPdf").addEventListener("click", () => {
       if (!currentModalTx) return;
       if (!window.jspdf || !window.jspdf.jsPDF) {
         window.print();
@@ -2034,13 +1996,6 @@
       const day = String(d.getDate());
       const month = MONTHS_ES[d.getMonth()] || "";
       const year = String(d.getFullYear());
-
-     const logoImg = document.querySelector("#invEmblemBox img, .logo-slot img");
-      const logoSrc = logoImg ? logoImg.getAttribute("src") : "1000452890.jpg";
-      const loadedLogo = await loadImageDataUrl(logoSrc);
-      if (loadedLogo) {
-        doc.addImage(loadedLogo.dataUrl, loadedLogo.format, 40, 30, 56, 56);
-      }
 
       doc.setLineWidth(0.6);
       doc.setDrawColor(51, 65, 85);
@@ -2066,13 +2021,13 @@
       const rowH = 18;
       doc.setFontSize(9);
       const patName = currentModalTx.patient ? currentModalTx.patient.name : "Consumidor Final";
-      const patAge = currentModalTx.patient?.age != null && currentModalTx.patient?.age !== "" ? `${currentModalTx.patient.age} años` : "";
+      const patAge = currentModalTx.patient?.age != null && currentModalTx.patient?.age !== "" ? `${currentModalTx.patient.age} anos` : "";
       const patRtn = currentModalTx.patient?.rtn || "";
 
       const metaRows = [
         ["Nombre del Paciente", patName, "Fecha", day],
         ["Edad", patAge, "Mes", month],
-        ["RTN", patRtn, "Año", year]
+        ["RTN", patRtn, "Ano", year]
       ];
 
       metaRows.forEach((r, idx) => {
@@ -2083,8 +2038,8 @@
         doc.rect(435, y0, 137, rowH);
 
         doc.setFont("helvetica", "bold");
-        doc.text(sanitizePdfText(r[0]), 45, y0 + 12);
-        doc.text(sanitizePdfText(r[2]), 355, y0 + 12);
+        doc.text(r[0], 45, y0 + 12);
+        doc.text(r[2], 355, y0 + 12);
 
         doc.setFont("helvetica", "normal");
         doc.text(sanitizePdfText(r[1]), 252, y0 + 12, { align: "center" });
@@ -2095,7 +2050,7 @@
       const cols = [
         { label: "Detalle de Servicios", x: 40, w: 222 },
         { label: "Cantidad", x: 262, w: 65 },
-        { label: "Costo / Unidad", x: 327, w: 90 },
+        { label: "Costo por Turno", x: 327, w: 90 },
         { label: "Descuento", x: 417, w: 75 },
         { label: "Precio Total", x: 492, w: 80 }
       ];
@@ -2146,7 +2101,7 @@
       if (currentModalTx.notes) {
         doc.setFont("helvetica", "bold");
         doc.setFontSize(8.5);
-        doc.text(sanitizePdfText(`Nota: ${currentModalTx.notes}`), 40, y + 76);
+        doc.text(sanitizePdfText(`Nota / Pago: ${currentModalTx.notes}`), 40, y + 76);
       }
 
       const taxRate = Number(state.config.taxRate) || 0;
@@ -2226,12 +2181,16 @@
       document.getElementById("cfgSenior3Pct").value = state.config.senior3Pct;
       document.getElementById("cfgSenior3Age").value = state.config.senior3Age;
       document.getElementById("cfgSenior4Pct").value = state.config.senior4Pct;
+      const discPct = state.config.disabilityPct ?? 25;
+      document.getElementById("cfgDisabilityPct").value = discPct;
       document.getElementById("cfgExpiryDays").value = state.config.expiryAlertDays;
 
       const s3 = document.querySelector('#discountRuleSelect option[value="senior3"]');
       const s4 = document.querySelector('#discountRuleSelect option[value="senior4"]');
+      const dis = document.querySelector('#discountRuleSelect option[value="disability"]');
       if (s3) s3.textContent = `Tercera edad (${state.config.senior3Pct}% desc.)`;
       if (s4) s4.textContent = `Cuarta edad / Especial (${state.config.senior4Pct}% desc.)`;
+      if (dis) dis.textContent = `Discapacitados (${discPct}% desc.)`;
     }
 
     document.getElementById("btnSaveConfig").addEventListener("click", async () => {
@@ -2243,6 +2202,7 @@
         state.config.senior3Pct = Math.max(0, Math.min(100, parseFloat(document.getElementById("cfgSenior3Pct").value) || 0));
         state.config.senior3Age = Math.max(1, parseInt(document.getElementById("cfgSenior3Age").value, 10) || 60);
         state.config.senior4Pct = Math.max(0, Math.min(100, parseFloat(document.getElementById("cfgSenior4Pct").value) || 0));
+        state.config.disabilityPct = Math.max(0, Math.min(100, parseFloat(document.getElementById("cfgDisabilityPct").value) || 0));
         state.config.expiryAlertDays = Math.max(1, parseInt(document.getElementById("cfgExpiryDays").value, 10) || 30);
 
         await setDoc(doc(db, "config", "main"), {
