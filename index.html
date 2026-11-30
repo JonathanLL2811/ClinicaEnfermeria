@@ -545,7 +545,7 @@
           </div>
         </div>
 
-        <div class="invoice-doc-heading" id="docModalTitle">Factura Por Insumos y Medicamentos</div>
+      <div class="invoice-doc-heading" id="docModalTitle">Factura por Insumos, Medicamentos y Servicios de Enfermería</div>
 
         <table class="inv-grid-table inv-meta-table">
           <tbody>
@@ -1891,11 +1891,11 @@
       const month = MONTHS_ES[d.getMonth()] || "";
       const year = String(d.getFullYear());
 
-      const titleMap = {
-        sale: "Factura Por Insumos y Medicamentos",
-        quote: "Presupuesto / Cotización de Servicios",
-        cai: "Factura Por Insumos y Medicamentos"
-      };
+    const titleMap = {
+  sale: "Factura por Insumos, Medicamentos y Servicios de Enfermería",
+  quote: "Presupuesto / Cotización de Servicios",
+  cai: "Factura por Insumos, Medicamentos y Servicios de Enfermería"
+};
 
       document.getElementById("invHeaderTitle").textContent = state.config.clinicName;
       document.getElementById("docModalTitle").textContent = titleMap[tx.type] || tx.typeLabel;
