@@ -107,15 +107,17 @@
 
   <script>
     // Cambia aquí las contraseñas iniciales cuando gustes
-    const USERS = [
-      { user: "mferrera",   pass: "1234",     name: "MONICA FERRERA BARRIENTOS", role: "facturas" },
-      { user: "arodriguez", pass: "1234",     name: "ALEJANDRO RODRIGUEZ PINTO", role: "facturas" },
-      { user: "cvalle",     pass: "1234",     name: "CARLOS ALBERTO VALLE",      role: "facturas" },
-      { user: "emoran",     pass: "1234",     name: "EVELYN MORAN",              role: "facturas" },
-      { user: "ymejia",     pass: "1234",     name: "YEFRÍ DAVID MEJIA",         role: "facturas" },
-      { user: "msalinas",   pass: "admin123", name: "MILTON ALEXI SALINAS",      role: "admin" },
-      { user: "jrodas",     pass: "admin123", name: "JOSE SAMUEL RODAS",         role: "admin" }
+   
+      const USERS = [
+      { user: "mferrera",   pass: "mferrera2026",   name: "MONICA FERRERA BARRIENTOS", role: "facturas" },
+      { user: "arodriguez", pass: "arodriguez2026", name: "ALEJANDRO RODRIGUEZ PINTO", role: "facturas" },
+      { user: "cvalle",     pass: "cvalle2026",     name: "CARLOS ALBERTO VALLE",      role: "facturas" },
+      { user: "emoran",     pass: "emoran2026",     name: "EVELYN MORAN",              role: "facturas" },
+      { user: "ymejia",     pass: "ymejia2026",     name: "YEFRÍ DAVID MEJIA",         role: "facturas" },
+      { user: "msalinas",   pass: "msalinas2026",   name: "MILTON ALEXI SALINAS",      role: "admin" },
+      { user: "jrodas",     pass: "jrodas2026",     name: "JOSE SAMUEL RODAS",         role: "admin" }
     ];
+    
 
     // Si ya hay sesión guardada, pasa directo a menu.html
     if (localStorage.getItem("genesisAuthUser")) {
