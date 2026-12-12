@@ -1306,9 +1306,24 @@
       return 0;
     }
 
+    function getRuleDiscountLabel() {
+      const r = document.getElementById("discountRuleSelect").value;
+      const pct = getRuleDiscountPct();
+      if (r === "senior3") return `Tercera edad (${pct}%)`;
+      if (r === "senior4") return `Cuarta edad / Especial (${pct}%)`;
+      if (r === "disability") return `Discapacitados (${pct}%)`;
+      return "";
+    }
+
     function getExtraDiscountPct() {
       const val = Number(document.getElementById("extraDiscountSelect").value) || 0;
       return Math.max(0, Math.min(100, val));
+    }
+
+    function getExtraDiscountLabel() {
+      const extraPct = getExtraDiscountPct();
+      if (extraPct <= 0) return "";
+      return `Descuento extra empresa (${extraPct}%)`;
     }
 
     function getDiscountPct() {
@@ -1317,15 +1332,26 @@
       return Math.min(100, rulePct + extraPct);
     }
 
-    function getDiscountSummaryText(rulePct, extraPct, totalPct) {
+    function buildDiscountFullDescription(rulePct, extraPct, totalPct, discountAmount = null, ruleLabel = "", extraLabel = "") {
+      if (totalPct <= 0) return "Sin descuento (0%)";
+
+      const parts = [];
+      if (rulePct > 0) parts.push(ruleLabel || `Regla de descuento (${rulePct}%)`);
+      if (extraPct > 0) parts.push(extraLabel || `Descuento extra empresa (${extraPct}%)`);
+
+      const joined = parts.length > 1
+        ? `${parts.join(" + ")} = ${totalPct}% total`
+        : `${parts[0]} (${totalPct}% total)`;
+
+      if (discountAmount !== null && !Number.isNaN(Number(discountAmount))) {
+        return `${joined} (${fmtMoney(discountAmount)})`;
+      }
+      return joined;
+    }
+
+    function getDiscountSummaryText(rulePct, extraPct, totalPct, discountAmount = null) {
       if (totalPct <= 0) return "Descuento (0%):";
-      if (rulePct > 0 && extraPct > 0) {
-        return `Descuento (${rulePct}% + ${extraPct}% extra = ${totalPct}%):`;
-      }
-      if (extraPct > 0) {
-        return `Descuento (${extraPct}% extra):`;
-      }
-      return `Descuento (${totalPct}%):`;
+      return `Descuento — ${buildDiscountFullDescription(rulePct, extraPct, totalPct, discountAmount, getRuleDiscountLabel(), getExtraDiscountLabel())}:`;
     }
 
     function renderBillingTotals() {
@@ -1337,7 +1363,7 @@
       const total = Math.max(0, subtotal - discount);
 
       document.getElementById("sumSubtotal").textContent = fmtMoney(subtotal);
-      document.getElementById("sumDiscountLabel").textContent = getDiscountSummaryText(rulePct, extraPct, pct);
+      document.getElementById("sumDiscountLabel").textContent = getDiscountSummaryText(rulePct, extraPct, pct, discount);
       document.getElementById("sumDiscount").textContent = `-${fmtMoney(discount)}`;
       document.getElementById("sumTotal").textContent = fmtMoney(total);
     }
@@ -1373,6 +1399,8 @@
         const subtotal = draftLines.reduce((acc, l) => acc + l.qty * l.unitPrice, 0);
         const ruleDiscountPct = getRuleDiscountPct();
         const extraDiscountPct = getExtraDiscountPct();
+        const ruleDiscountLabel = getRuleDiscountLabel();
+        const extraDiscountLabel = getExtraDiscountLabel();
         const discountPct = getDiscountPct();
         const discountAmount = subtotal * (discountPct / 100);
         const total = Math.max(0, subtotal - discountAmount);
@@ -1399,6 +1427,8 @@
           subtotal,
           ruleDiscountPct,
           extraDiscountPct,
+          ruleDiscountLabel,
+          extraDiscountLabel,
           discountPct,
           discountAmount,
           total,
@@ -1927,13 +1957,14 @@
       const extraPct = Number(tx.extraDiscountPct) || 0;
       const totalPct = Number(tx.discountPct) || 0;
       if (totalPct <= 0) return "";
-      if (rulePct > 0 && extraPct > 0) {
-        return `Desc.: ${rulePct}% + ${extraPct}% extra (${totalPct}% total)`;
-      }
-      if (extraPct > 0) {
-        return `Desc.: ${extraPct}% extra`;
-      }
-      return `Desc.: ${totalPct}%`;
+      return buildDiscountFullDescription(
+        rulePct,
+        extraPct,
+        totalPct,
+        tx.discountAmount,
+        tx.ruleDiscountLabel || "",
+        tx.extraDiscountLabel || ""
+      );
     }
 
     function openDocModal(tx) {
@@ -2021,7 +2052,7 @@
       `;
 
       const infoParts = [];
-      if (discDetail) infoParts.push(discDetail);
+      if (discDetail) infoParts.push(`Descuento aplicado: ${discDetail}`);
       if (tx.notes) infoParts.push(`Nota: ${tx.notes}`);
       infoParts.push(`Atendió: ${tx.operator}`);
       document.getElementById("docNotesLine").textContent = infoParts.join(" · ");
@@ -2207,7 +2238,7 @@
 
       const discDetail = buildTxDiscountDetail(currentModalTx);
       const pdfNoteParts = [];
-      if (discDetail) pdfNoteParts.push(discDetail);
+      if (discDetail) pdfNoteParts.push(`Descuento aplicado: ${discDetail}`);
       if (currentModalTx.notes) pdfNoteParts.push(`Nota: ${currentModalTx.notes}`);
       if (pdfNoteParts.length > 0) {
         doc.setFont("helvetica", "bold");
