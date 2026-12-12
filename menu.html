@@ -166,6 +166,14 @@
                 </select>
               </div>
               <div class="field">
+                <label for="extraDiscountSelect">Descuento extra / empresa</label>
+                <select id="extraDiscountSelect">
+                  <option value="0">Sin descuento extra (0%)</option>
+                  <option value="15">15% Extra (Empresa / Convenio)</option>
+                  <option value="20">20% Extra (Empresa / Convenio)</option>
+                </select>
+              </div>
+              <div class="field">
                 <label for="billingNotes">Notas / Forma de pago</label>
                 <input type="text" id="billingNotes" placeholder="Ej. Transferencia / Pendiente / Domicilio" />
               </div>
@@ -1290,7 +1298,7 @@
       renderBillingTotals();
     }
 
-    function getDiscountPct() {
+    function getRuleDiscountPct() {
       const r = document.getElementById("discountRuleSelect").value;
       if (r === "senior3") return Number(state.config.senior3Pct) || 0;
       if (r === "senior4") return Number(state.config.senior4Pct) || 0;
@@ -1298,19 +1306,44 @@
       return 0;
     }
 
+    function getExtraDiscountPct() {
+      const val = Number(document.getElementById("extraDiscountSelect").value) || 0;
+      return Math.max(0, Math.min(100, val));
+    }
+
+    function getDiscountPct() {
+      const rulePct = getRuleDiscountPct();
+      const extraPct = getExtraDiscountPct();
+      return Math.min(100, rulePct + extraPct);
+    }
+
+    function getDiscountSummaryText(rulePct, extraPct, totalPct) {
+      if (totalPct <= 0) return "Descuento (0%):";
+      if (rulePct > 0 && extraPct > 0) {
+        return `Descuento (${rulePct}% + ${extraPct}% extra = ${totalPct}%):`;
+      }
+      if (extraPct > 0) {
+        return `Descuento (${extraPct}% extra):`;
+      }
+      return `Descuento (${totalPct}%):`;
+    }
+
     function renderBillingTotals() {
       const subtotal = draftLines.reduce((acc, l) => acc + l.qty * l.unitPrice, 0);
+      const rulePct = getRuleDiscountPct();
+      const extraPct = getExtraDiscountPct();
       const pct = getDiscountPct();
       const discount = subtotal * (pct / 100);
       const total = Math.max(0, subtotal - discount);
 
       document.getElementById("sumSubtotal").textContent = fmtMoney(subtotal);
-      document.getElementById("sumDiscountLabel").textContent = `Descuento (${pct}%):`;
+      document.getElementById("sumDiscountLabel").textContent = getDiscountSummaryText(rulePct, extraPct, pct);
       document.getElementById("sumDiscount").textContent = `-${fmtMoney(discount)}`;
       document.getElementById("sumTotal").textContent = fmtMoney(total);
     }
 
     document.getElementById("discountRuleSelect").addEventListener("change", renderBillingTotals);
+    document.getElementById("extraDiscountSelect").addEventListener("change", renderBillingTotals);
 
     function clearBillingForm() {
       draftLines = [];
@@ -1319,6 +1352,7 @@
       document.getElementById("billingItemFilter").value = "";
       document.getElementById("billingNotes").value = "";
       document.getElementById("discountRuleSelect").value = "none";
+      document.getElementById("extraDiscountSelect").value = "0";
       selectPatientForBilling(null);
       populateBillingItemSelect();
       renderBillingLines();
@@ -1337,6 +1371,8 @@
 
       try {
         const subtotal = draftLines.reduce((acc, l) => acc + l.qty * l.unitPrice, 0);
+        const ruleDiscountPct = getRuleDiscountPct();
+        const extraDiscountPct = getExtraDiscountPct();
         const discountPct = getDiscountPct();
         const discountAmount = subtotal * (discountPct / 100);
         const total = Math.max(0, subtotal - discountAmount);
@@ -1361,6 +1397,8 @@
           patient: activePatient ? { ...activePatient } : null,
           items: draftLines.map((l) => ({ ...l })),
           subtotal,
+          ruleDiscountPct,
+          extraDiscountPct,
           discountPct,
           discountAmount,
           total,
@@ -1884,6 +1922,20 @@
     /* =====================================================
        MODAL FACTURA / COMPROBANTE + DESCARGA PDF
     ===================================================== */
+    function buildTxDiscountDetail(tx) {
+      const rulePct = Number(tx.ruleDiscountPct) || 0;
+      const extraPct = Number(tx.extraDiscountPct) || 0;
+      const totalPct = Number(tx.discountPct) || 0;
+      if (totalPct <= 0) return "";
+      if (rulePct > 0 && extraPct > 0) {
+        return `Desc.: ${rulePct}% + ${extraPct}% extra (${totalPct}% total)`;
+      }
+      if (extraPct > 0) {
+        return `Desc.: ${extraPct}% extra`;
+      }
+      return `Desc.: ${totalPct}%`;
+    }
+
     function openDocModal(tx) {
       currentModalTx = tx;
       const d = tx.createdAt ? new Date(tx.createdAt) : new Date();
@@ -1945,11 +1997,12 @@
       const taxRate = Number(state.config.taxRate) || 0;
       const taxAmount = Math.max(0, (Number(tx.subtotal) || 0) - (Number(tx.discountAmount) || 0)) * (taxRate / 100);
       const grandTotal = (Number(tx.total) || 0) + taxAmount;
+      const discDetail = buildTxDiscountDetail(tx);
 
       document.getElementById("docTotalsTable").innerHTML = `
         <tbody>
           <tr>
-            <td class="lbl">Descuento Lps.</td>
+            <td class="lbl">${discDetail ? `Descuento Lps. (${escapeHtml(discDetail)})` : "Descuento Lps."}</td>
             <td class="val">${fmtNum2(tx.discountAmount)}</td>
           </tr>
           <tr>
@@ -1967,9 +2020,11 @@
         </tbody>
       `;
 
-      document.getElementById("docNotesLine").textContent = tx.notes
-        ? `Nota: ${tx.notes} · Atendió: ${tx.operator}`
-        : `Atendió: ${tx.operator}`;
+      const infoParts = [];
+      if (discDetail) infoParts.push(discDetail);
+      if (tx.notes) infoParts.push(`Nota: ${tx.notes}`);
+      infoParts.push(`Atendió: ${tx.operator}`);
+      document.getElementById("docNotesLine").textContent = infoParts.join(" · ");
       document.getElementById("docModal").classList.add("open");
     }
 
@@ -2150,10 +2205,14 @@
       doc.line(40, y + 48, 220, y + 48);
       doc.text("Firma del Cliente", 130, y + 60, { align: "center" });
 
-      if (currentModalTx.notes) {
+      const discDetail = buildTxDiscountDetail(currentModalTx);
+      const pdfNoteParts = [];
+      if (discDetail) pdfNoteParts.push(discDetail);
+      if (currentModalTx.notes) pdfNoteParts.push(`Nota: ${currentModalTx.notes}`);
+      if (pdfNoteParts.length > 0) {
         doc.setFont("helvetica", "bold");
         doc.setFontSize(8.5);
-        doc.text(sanitizePdfText(`Nota: ${currentModalTx.notes}`), 40, y + 76);
+        doc.text(sanitizePdfText(pdfNoteParts.join(" · ")), 40, y + 76);
       }
 
       const taxRate = Number(state.config.taxRate) || 0;
