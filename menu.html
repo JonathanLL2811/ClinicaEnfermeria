@@ -42,6 +42,11 @@
         <button type="button" class="nav-btn" data-panel="configuracion" data-title="Configuración" data-sub="Datos de la clínica, descuentos de tercera/cuarta edad y alertas">
           <span>Configuración</span>
         </button>
+
+
+
+
+        
       </nav>
 
       <div class="sidebar-footer">
@@ -808,6 +813,32 @@
       setTimeout(() => el.remove(), 3500);
     }
 
+    function upsertInventoryLocal(patch) {
+      const idx = state.inventory.findIndex((i) => i.id === patch.id);
+      if (idx >= 0) {
+        state.inventory[idx] = { ...state.inventory[idx], ...patch };
+      } else {
+        state.inventory.push(patch);
+      }
+      state.inventory.sort((a, b) => a.name.localeCompare(b.name, "es"));
+    }
+
+    function upsertTransactionLocal(tx) {
+      const idx = state.transactions.findIndex((t) => t.id === tx.id);
+      if (idx >= 0) {
+        state.transactions[idx] = { ...state.transactions[idx], ...tx };
+      } else {
+        state.transactions.unshift(tx);
+      }
+    }
+
+    function patchTransactionLocal(txId, patch) {
+      const idx = state.transactions.findIndex((t) => t.id === txId);
+      if (idx >= 0) {
+        state.transactions[idx] = { ...state.transactions[idx], ...patch };
+      }
+    }
+
     /* =====================================================
        CARGA INICIAL DESDE FIRESTORE (CON SEMILLA SI ESTÁ VACÍA)
     ===================================================== */
@@ -824,22 +855,6 @@
           for (const it of DEFAULT_STATE.inventory) {
             await setDoc(doc(db, "inventory", it.id), { ...it, updatedAt: new Date().toISOString() });
           }
-        } else {
-          const srvDomRef = doc(db, "inventory", "SRV-03");
-          const srvDomSnap = await getDoc(srvDomRef);
-          if (!srvDomSnap.exists()) {
-            await setDoc(srvDomRef, {
-              id: "SRV-03",
-              name: "Servicio de enfermeria domicilio",
-              type: "enfermeria",
-              qty: 9999,
-              minQty: 0,
-              expiry: "",
-              cost: 0,
-              price: 300.0,
-              updatedAt: new Date().toISOString()
-            });
-          }
         }
 
         await refreshAllFromFirestore();
@@ -855,7 +870,7 @@
         getDoc(doc(db, "config", "main")),
         getDocs(collection(db, "patients")),
         getDocs(collection(db, "inventory")),
-        getDocs(query(collection(db, "transactions"), orderBy("createdAt", "desc"), limit(200)))
+        getDocs(query(collection(db, "transactions"), orderBy("createdAt", "desc"), limit(50)))
       ]);
 
       if (cfgSnap.exists()) {
@@ -1435,6 +1450,8 @@
           notes: document.getElementById("billingNotes").value.trim()
         };
 
+        const stockUpdatesApplied = [];
+
         await runTransaction(db, async (transaction) => {
           const stockUpdates = [];
 
@@ -1450,19 +1467,24 @@
                 if (line.qty > currentQty) {
                   throw new Error(`Stock insuficiente para ${line.name} (disponible: ${currentQty}).`);
                 }
-                stockUpdates.push({ ref: invRef, nextQty: currentQty - Number(line.qty) });
+                stockUpdates.push({ ref: invRef, itemId: line.itemId, nextQty: currentQty - Number(line.qty) });
               }
             }
           }
 
           for (const upd of stockUpdates) {
             transaction.update(upd.ref, { qty: upd.nextQty, updatedAt: now.toISOString() });
+            stockUpdatesApplied.push({ id: upd.itemId, qty: upd.nextQty });
           }
 
           transaction.set(doc(db, "transactions", txId), tx);
         });
 
-        await refreshAllFromFirestore();
+        for (const upd of stockUpdatesApplied) {
+          upsertInventoryLocal(upd);
+        }
+        upsertTransactionLocal(tx);
+        renderAll();
         openDocModal(tx);
         clearBillingForm();
         showToast(`${tx.typeLabel} guardada en la nube.`);
@@ -1523,6 +1545,8 @@
         const txId = "ING-" + Date.now().toString().slice(-6);
         let updatedName = "";
         let finalQty = 0;
+        let invPatch = null;
+        let restockTx = null;
 
         await runTransaction(db, async (transaction) => {
           const invRef = doc(db, "inventory", id);
@@ -1537,6 +1561,15 @@
           const nextCost = !Number.isNaN(cost) && cost >= 0 ? cost : (data.cost ?? 0);
           const nextPrice = !Number.isNaN(price) && price >= 0 ? price : (data.price ?? 0);
 
+          invPatch = {
+            id,
+            qty: finalQty,
+            expiry: nextExpiry,
+            minQty: nextMin,
+            cost: nextCost,
+            price: nextPrice
+          };
+
           transaction.update(invRef, {
             qty: finalQty,
             expiry: nextExpiry,
@@ -1546,7 +1579,7 @@
             updatedAt: now.toISOString()
           });
 
-          transaction.set(doc(db, "transactions", txId), {
+          restockTx = {
             id: txId,
             createdAt: now.toISOString(),
             date: now.toLocaleString("es-HN"),
@@ -1562,11 +1595,15 @@
             discountAmount: 0,
             total: 0,
             notes: `+${qty} ${data.name} (Venc.: ${nextExpiry || "N/A"})`
-          });
+          };
+
+          transaction.set(doc(db, "transactions", txId), restockTx);
         });
 
         document.getElementById("restockQty").value = "1";
-        await refreshAllFromFirestore();
+        if (invPatch) upsertInventoryLocal(invPatch);
+        if (restockTx) upsertTransactionLocal(restockTx);
+        renderAll();
         showToast(`Ingreso guardado: +${qty} ${updatedName}. Stock actual: ${finalQty}.`);
       } catch (err) {
         console.error(err);
@@ -1620,7 +1657,8 @@
         document.getElementById("newInvName").value = "";
         document.getElementById("newInvQty").value = "0";
         document.getElementById("newInvExpiry").value = "";
-        await refreshAllFromFirestore();
+        upsertInventoryLocal(newItem);
+        renderAll();
         showToast(`"${name}" guardado en catálogo.`);
       } catch (err) {
         console.error(err);
@@ -1683,7 +1721,7 @@
 
       try {
         const isService = type !== "insumo";
-        await updateDoc(doc(db, "inventory", id), {
+        const patch = {
           name,
           type,
           qty: isService ? 9999 : qty,
@@ -1692,10 +1730,12 @@
           cost,
           price,
           updatedAt: new Date().toISOString()
-        });
+        };
 
+        await updateDoc(doc(db, "inventory", id), patch);
         closeEditInvModal();
-        await refreshAllFromFirestore();
+        upsertInventoryLocal({ id, ...patch });
+        renderAll();
         showToast(`"${name}" actualizado correctamente.`);
       } catch (err) {
         console.error(err);
@@ -1894,6 +1934,10 @@
           btn.disabled = true;
 
           try {
+            const voidedBy = document.getElementById("operatorSelect").value;
+            const voidedAt = new Date().toISOString();
+            const stockAdjustmentsApplied = [];
+
             await runTransaction(db, async (transaction) => {
               const txRef = doc(db, "transactions", txId);
               const txSnap = await transaction.get(txRef);
@@ -1911,7 +1955,7 @@
                   const invSnap = await transaction.get(invRef);
                   if (invSnap.exists()) {
                     const curr = Number(invSnap.data().qty) || 0;
-                    stockAdjustments.push({ ref: invRef, nextQty: Math.max(0, curr - Number(first.qty || 0)) });
+                    stockAdjustments.push({ ref: invRef, itemId: first.itemId, nextQty: Math.max(0, curr - Number(first.qty || 0)) });
                   }
                 }
               } else if (txData.type !== "quote") {
@@ -1921,24 +1965,29 @@
                     const invSnap = await transaction.get(invRef);
                     if (invSnap.exists()) {
                       const curr = Number(invSnap.data().qty) || 0;
-                      stockAdjustments.push({ ref: invRef, nextQty: curr + Number(line.qty || 0) });
+                      stockAdjustments.push({ ref: invRef, itemId: line.itemId, nextQty: curr + Number(line.qty || 0) });
                     }
                   }
                 }
               }
 
               for (const adj of stockAdjustments) {
-                transaction.update(adj.ref, { qty: adj.nextQty, updatedAt: new Date().toISOString() });
+                transaction.update(adj.ref, { qty: adj.nextQty, updatedAt: voidedAt });
+                stockAdjustmentsApplied.push({ id: adj.itemId, qty: adj.nextQty });
               }
 
               transaction.update(txRef, {
                 status: "anulado",
-                voidedAt: new Date().toISOString(),
-                voidedBy: document.getElementById("operatorSelect").value
+                voidedAt,
+                voidedBy
               });
             });
 
-            await refreshAllFromFirestore();
+            for (const adj of stockAdjustmentsApplied) {
+              upsertInventoryLocal(adj);
+            }
+            patchTransactionLocal(txId, { status: "anulado", voidedAt, voidedBy });
+            renderAll();
             showToast(`Documento ${txId} anulado e inventario revertido.`, "warn");
           } catch (err) {
             console.error(err);
